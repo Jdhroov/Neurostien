@@ -1,0 +1,125 @@
+{
+  "measured": {
+    "ops_per_decision_mean": 10621.0,
+    "ops_per_decision_std": 6097.819638245101,
+    "decision_window_ms": 100.0,
+    "n_neurons": 120,
+    "simulation_energy": {
+      "method": "cpu_time",
+      "energy_note": "ESTIMATED as process CPU-time x an assumed 2.0-8.0 W active-core power (no hardware counter available)",
+      "n_trials": 7,
+      "decisions_per_trial": 400,
+      "baseline_cpu_seconds_subtracted": 0.002031192000000015,
+      "synaptic_ops_total": 4714140,
+      "cpu_seconds_min": 0.7756200959999999,
+      "cpu_seconds_median": 0.7781296480000002,
+      "joules_min": 3.1024803839999997,
+      "joules_median": 3.1125185920000007,
+      "joules_per_op_low": 3.290611207982792e-07,
+      "joules_per_op_high": 1.3162444831931168e-06,
+      "joules_per_op_min": 6.581222415965584e-07,
+      "joules_per_op_median": 6.602516242623258e-07,
+      "cpu_seconds_per_op": 1.645305603991396e-07
+    },
+    "machine": {
+      "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+      "processor": "arm",
+      "cores": 10,
+      "python": "3.13.5"
+    },
+    "energy_counter": {
+      "method": "cpu_time",
+      "note": "no hardware energy counter available: Intel RAPL does not exist on Apple silicon, and macOS `powermetrics` requires root. Falling back to process CPU-time x a stated power assumption -- an ESTIMATE, not a measurement.",
+      "affinity": "CPU affinity NOT pinned: os.sched_setaffinity is unavailable on this platform (macOS does not expose it). Contention is mitigated by using process CPU-time and by reporting the MINIMUM over trials instead of the mean."
+    }
+  },
+  "substrates": [
+    {
+      "key": "python_sim",
+      "label": "Python simulation on this laptop CPU",
+      "measured": true,
+      "energy_per_op_low": 3.290611207982792e-07,
+      "energy_per_op_high": 1.3162444831931168e-06,
+      "energy_per_decision_low": 0.0034949581639985234,
+      "energy_per_decision_high": 0.013979832655994093,
+      "energy_per_decision_mid": 0.006989916327997047,
+      "refs": [],
+      "derivation": "MEASURED by measure_energy.py on this machine: marginal CPU energy of the simulation process divided by the measured synaptic-operation count. This is the only substrate whose end-to-end energy we measure.",
+      "caveat": "This is the WORST case and is meant to be. A general-purpose interpreter simulating spikes is the least efficient way to run this computation."
+    },
+    {
+      "key": "cpu_native",
+      "label": "CPU (native/optimised)",
+      "measured": false,
+      "energy_per_op_low": 2.5e-11,
+      "energy_per_op_high": 2.6e-09,
+      "energy_per_decision_low": 2.65525e-07,
+      "energy_per_decision_high": 2.76146e-05,
+      "energy_per_decision_mid": 2.707834312693448e-06,
+      "refs": [
+        "horowitz2014"
+      ],
+      "derivation": "PROJECTED. Lower bound (small, cache-resident network, SIMD-amortised): one 32-bit float multiply-accumulate 3.7 + 0.9 = 4.6 pJ, plus a 32 KB cache access 20 pJ per 64-bit line, plus instruction overhead 70 pJ/instruction amortised across SIMD lanes -> ~25 pJ. Upper bound (network too large for cache, one DRAM access per synapse): DRAM 1.3-2.6 nJ. All figures from Horowitz 2014 Fig. 1.1.9 at 45 nm / 0.9 V.",
+      "caveat": "Horowitz's numbers are 45 nm. Modern CPUs are several nodes finer, which lowers the compute terms but NOT the DRAM term much -- memory energy has scaled far more slowly than logic energy. Treat the range, not a point."
+    },
+    {
+      "key": "gpu",
+      "label": "GPU",
+      "measured": false,
+      "energy_per_op_low": 1.415571284125379e-12,
+      "energy_per_op_high": 8.358208955223881e-10,
+      "energy_per_decision_low": 1.5034782608695652e-08,
+      "energy_per_decision_high": 8.877253731343283e-06,
+      "energy_per_decision_mid": 3.6533215025915605e-07,
+      "refs": [
+        "nvidia_h100",
+        "horowitz2014"
+      ],
+      "derivation": "PROJECTED, and NOTHING WAS RUN ON A GPU for this package. Lower bound (compute-bound, perfect weight reuse, dense tensor cores at peak): 2 FLOP/MAC x 700 W / 989e12 FLOP/s = 1.4 pJ. Upper bound (fully memory-bound: each synaptic operation fetches its own 4-byte weight from HBM3, with all board power charged to that traffic): 4 B x 700 W / 3.35e12 B/s = 0.84 nJ. Both from the NVIDIA H100 SXM datasheet.",
+      "caveat": "A GPU running an irregular, event-driven spiking network sits near the memory-bound end, not the peak-tensor-core end: the peak figure assumes dense matrix math with high data reuse, which sparse spiking workloads do not have."
+    },
+    {
+      "key": "neuromorphic",
+      "label": "Neuromorphic (Loihi / TrueNorth)",
+      "measured": false,
+      "energy_per_op_low": 1.27e-11,
+      "energy_per_op_high": 2.6e-11,
+      "energy_per_decision_low": 1.348867e-07,
+      "energy_per_decision_high": 2.76146e-07,
+      "energy_per_decision_mid": 1.929985042900592e-07,
+      "refs": [
+        "davies2018",
+        "merolla2014",
+        "rajendran2019"
+      ],
+      "derivation": "PROJECTED from published per-synaptic-operation figures for fabricated digital neuromorphic chips: TrueNorth 26 pJ (Merolla et al. 2014, at 20 Hz mean rate and 128 active synapses); Loihi 23.6 pJ, 14 nm; DYNAP-SE 17 pJ; ODIN 12.7 pJ, 28 nm (all as tabulated in Rajendran et al. 2019). Range = min to max across these.",
+      "caveat": "The same review quotes Loihi at both 23.6 pJ (table) and ~15 pJ (text). Different chips, process nodes and measurement conditions are being compared, so the range is the honest statement."
+    },
+    {
+      "key": "biological",
+      "label": "Biological neurons (idealised, in vivo)",
+      "measured": false,
+      "energy_per_op_low": 8.306016414003582e-15,
+      "energy_per_op_high": 1.552271919994112e-14,
+      "energy_per_decision_low": 8.821820033313204e-11,
+      "energy_per_decision_high": 1.6486680062257463e-10,
+      "energy_per_decision_mid": 1.2059955408543113e-10,
+      "refs": [
+        "attwell2001"
+      ],
+      "derivation": "PROJECTED, bottom-up: Attwell & Laughlin (2001) give 1.64e5 ATP molecules per vesicle of glutamate released. At 30.5 kJ/mol (standard state) that is 8.3 fJ per synaptic event; at 57 kJ/mol (upper in-vivo estimate) it is 15.5 fJ. INDEPENDENT ORDER-OF-MAGNITUDE CROSS-CHECK (not a citation): a ~20 W human brain performing ~1e15 synaptic events per second implies ~20 fJ per event, consistent with the bottom-up figure to within a factor of ~2.",
+      "caveat": "THE MOST OVER-CLAIMABLE NUMBER IN THIS PACKAGE. It describes mature grey matter in a living rodent brain. It does NOT describe a cultured neuron on a multi-electrode array, which additionally requires an incubator, perfusion, temperature and CO2 control, and the recording electronics -- system-level overheads that today dominate the energy of any real biocomputer by many orders of magnitude. Nothing in this package measured a biological neuron."
+    }
+  ],
+  "overlapping_pairs": [
+    [
+      "cpu_native",
+      "gpu"
+    ],
+    [
+      "gpu",
+      "neuromorphic"
+    ]
+  ],
+  "sources_checked_on": "2026-08-12"
+}

@@ -1,0 +1,27 @@
+==============================================================================
+EXPERIMENT 3 — network activity, naive vs trained
+==============================================================================
+  probing 40 decision windows per condition per seed, at a fixed
+  |error| = 0.25 so naive and trained see IDENTICAL input
+
+  seed 1: chi 0.321 -> 0.473 | R 0.568 -> 0.647 | motor rate 28.2 -> 29.0 Hz | selectivity -0.000 -> +0.360
+  seed 2: chi 0.310 -> 0.470 | R 0.557 -> 0.649 | motor rate 27.6 -> 29.2 Hz | selectivity -0.000 -> +0.355
+  seed 3: chi 0.293 -> 0.465 | R 0.539 -> 0.616 | motor rate 29.0 -> 29.8 Hz | selectivity +0.001 -> +0.381
+  seed 4: chi 0.287 -> 0.464 | R 0.539 -> 0.642 | motor rate 28.4 -> 30.2 Hz | selectivity +0.000 -> +0.373
+  seed 5: chi 0.315 -> 0.464 | R 0.571 -> 0.656 | motor rate 28.1 -> 28.3 Hz | selectivity -0.000 -> +0.307
+  seed 6: chi 0.300 -> 0.467 | R 0.560 -> 0.634 | motor rate 29.1 -> 31.2 Hz | selectivity -0.000 -> +0.393
+  seed 7: chi 0.318 -> 0.479 | R 0.553 -> 0.643 | motor rate 30.4 -> 29.1 Hz | selectivity +0.001 -> +0.385
+  seed 8: chi 0.300 -> 0.470 | R 0.551 -> 0.620 | motor rate 28.7 -> 29.5 Hz | selectivity +0.000 -> +0.383
+
+------------------------------------------------------------------------------
+SUMMARY (mean +/- s.d. over 8 seeds)
+------------------------------------------------------------------------------
+  Golomb-Rinzel chi    naive +0.305 +/- 0.012    trained +0.469 +/- 0.005
+  Kuramoto R           naive +0.555 +/- 0.012    trained +0.638 +/- 0.014
+  motor rate (Hz)      naive +28.683 +/- 0.860    trained +29.531 +/- 0.879
+  weight selectivity   naive +0.000 +/- 0.000    trained +0.367 +/- 0.028
+
+  chi floor for 60 INDEPENDENT neurons = 1/sqrt(N) = 0.129
+  (both chi values are quoted against this floor, not against zero)
+
+wrote outputs/results_findings.json and outputs/fig2_findings.png

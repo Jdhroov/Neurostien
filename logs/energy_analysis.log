@@ -1,0 +1,49 @@
+/Users/dhroovjoshi/Desktop/Neuronstien/energy_analysis.py:5: SyntaxWarning: invalid escape sequence '\_'
+  \_______  MEASURED  _______/     \___ SEE BELOW ___/
+==============================================================================
+EXPERIMENT 2 — energy per decision across five substrates
+==============================================================================
+  energy per decision = (ops per decision, MEASURED here)
+                      x (energy per op, FROM PUBLISHED SOURCES)
+
+  machine     : macOS-26.5.2-arm64-arm-64bit-Mach-O
+  processor   : arm, 10 cores
+  python      : 3.13.5
+  energy path : no hardware energy counter available: Intel RAPL does not exist on Apple silicon, and macOS `powermetrics` requires root. Falling back to process CPU-time x a stated power assumption -- an ESTIMATE, not a measurement.
+  affinity    : CPU affinity NOT pinned: os.sched_setaffinity is unavailable on this platform (macOS does not expose it). Contention is mitigated by using process CPU-time and by reporting the MINIMUM over trials instead of the mean.
+
+  [1/3] measuring operations per decision (substrate-independent)
+        10,621 +/- 6,098 synaptic operations per decision
+        (network: 120 neurons, 60x60 plastic synapses, T = 100 ms)
+
+  [2/3] measuring this simulation's own energy (7 trials)
+  warm-up (not timed) ...
+    trial 1/7:    775.6 ms CPU, 4,714,140 ops
+    trial 2/7:    778.1 ms CPU, 4,714,140 ops
+    trial 3/7:    777.0 ms CPU, 4,714,140 ops
+    trial 4/7:    780.1 ms CPU, 4,714,140 ops
+    trial 5/7:    783.4 ms CPU, 4,714,140 ops
+    trial 6/7:    783.7 ms CPU, 4,714,140 ops
+    trial 7/7:    775.7 ms CPU, 4,714,140 ops
+        min    6.581e-07 J per synaptic operation
+        median 6.603e-07 J per synaptic operation
+        ESTIMATED as process CPU-time x an assumed 2.0-8.0 W active-core power (no hardware counter available)
+
+  [3/3] pricing the same workload on each substrate
+        MEASURED  Python simulation on this laptop CPU    3.49 mJ ..      14 mJ per decision
+        projected CPU (native/optimised)                 266 nJ ..    27.6 uJ per decision
+        projected GPU                                     15 nJ ..    8.88 uJ per decision
+        projected Neuromorphic (Loihi / TrueNorth)       135 nJ ..     276 nJ per decision
+        projected Biological neurons (idealised, in vivo)    88.2 pJ ..     165 pJ per decision
+
+  ordering check (the claim is the ORDERING, so test it):
+        OVERLAP: cpu_native and gpu ranges intersect — their order is NOT resolved by this analysis
+        OVERLAP: gpu and neuromorphic ranges intersect — their order is NOT resolved by this analysis
+        span, Python-sim to biological: 5.8e+07x (7.8 orders of magnitude)
+
+wrote outputs/results_energy.json and outputs/fig3_energy_comparison.png
+
+  REMINDER printed on every run: this analysis does NOT show that the simulation
+  saves energy. It shows the simulation is the most expensive option of the five.
+  The biological figure is a projection and stays one until real neuron access
+  turns it into a measurement -- which is the entire reason for the request.
