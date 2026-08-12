@@ -9,17 +9,17 @@
       "energy_note": "ESTIMATED as process CPU-time x an assumed 2.0-8.0 W active-core power (no hardware counter available)",
       "n_trials": 7,
       "decisions_per_trial": 400,
-      "baseline_cpu_seconds_subtracted": 0.002031192000000015,
+      "baseline_cpu_seconds_subtracted": 0.002005059999999892,
       "synaptic_ops_total": 4714140,
-      "cpu_seconds_min": 0.7756200959999999,
-      "cpu_seconds_median": 0.7781296480000002,
-      "joules_min": 3.1024803839999997,
-      "joules_median": 3.1125185920000007,
-      "joules_per_op_low": 3.290611207982792e-07,
-      "joules_per_op_high": 1.3162444831931168e-06,
-      "joules_per_op_min": 6.581222415965584e-07,
-      "joules_per_op_median": 6.602516242623258e-07,
-      "cpu_seconds_per_op": 1.645305603991396e-07
+      "cpu_seconds_min": 0.7690172479999999,
+      "cpu_seconds_median": 0.7837273680000003,
+      "joules_min": 3.0760689919999997,
+      "joules_median": 3.1349094720000013,
+      "joules_per_op_low": 3.262598259703784e-07,
+      "joules_per_op_high": 1.3050393038815137e-06,
+      "joules_per_op_min": 6.525196519407569e-07,
+      "joules_per_op_median": 6.650013516781431e-07,
+      "cpu_seconds_per_op": 1.631299129851892e-07
     },
     "machine": {
       "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
@@ -38,11 +38,11 @@
       "key": "python_sim",
       "label": "Python simulation on this laptop CPU",
       "measured": true,
-      "energy_per_op_low": 3.290611207982792e-07,
-      "energy_per_op_high": 1.3162444831931168e-06,
-      "energy_per_decision_low": 0.0034949581639985234,
-      "energy_per_decision_high": 0.013979832655994093,
-      "energy_per_decision_mid": 0.006989916327997047,
+      "energy_per_op_low": 3.262598259703784e-07,
+      "energy_per_op_high": 1.7361168258230756e-06,
+      "energy_per_decision_low": 0.003465205611631389,
+      "energy_per_decision_high": 0.018439296807066886,
+      "energy_per_decision_mid": 0.007993494528076248,
       "refs": [],
       "derivation": "MEASURED by measure_energy.py on this machine: marginal CPU energy of the simulation process divided by the measured synaptic-operation count. This is the only substrate whose end-to-end energy we measure.",
       "caveat": "This is the WORST case and is meant to be. A general-purpose interpreter simulating spikes is the least efficient way to run this computation."
@@ -121,5 +121,6 @@
       "neuromorphic"
     ]
   ],
+  "contention_drift_folded_into_measured_bar": 0.3303176545406942,
   "sources_checked_on": "2026-08-12"
 }

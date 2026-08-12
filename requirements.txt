@@ -1,0 +1,33 @@
+# ======================================================================================
+# CORE — required. The entire scientific result depends on nothing beyond these two.
+# ======================================================================================
+# Every number, every figure, and both ablation controls run with only numpy + matplotlib.
+# Python >= 3.9.
+numpy>=1.24
+matplotlib>=3.6
+
+
+# ======================================================================================
+# OPTIONAL — improves the energy MEASUREMENT only (section 4a). Never required.
+# ======================================================================================
+# If any of these is absent, the code falls back gracefully and still completes.
+#
+# psutil    more accurate per-process CPU-time accounting. Without it the code uses
+#           time.process_time() from the standard library.
+# psutil>=5.9
+#
+# pyRAPL    reads Intel RAPL package-energy counters for a REAL joule measurement.
+#           LINUX + INTEL/AMD ONLY. It does not work on Apple silicon or Windows, where
+#           the code falls back to process-CPU-time x a stated power assumption and
+#           labels the result an ESTIMATE. This project's own runs were on Apple silicon,
+#           so the fallback path is what produced the reported number.
+# pyRAPL>=0.2.3 ; sys_platform == "linux"
+
+
+# ======================================================================================
+# OPTIONAL — needed only to read HDF5 FinalSpark recordings (section 4b).
+# ======================================================================================
+# finalspark_analysis.py skips cleanly with an instructive message when the dataset or
+# this package is absent, and run_all.py still completes. .npy and .csv recordings need
+# nothing beyond numpy.
+# h5py>=3.8

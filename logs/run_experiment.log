@@ -6,32 +6,32 @@ decision window T = 100 ms   decisions/session = 3000
 seeds = [1, 2, 3, 4, 5, 6, 7, 8]   (8 seeds)
 paddle height 0.12 of field; ball crosses in 20 decisions
 
-  learning          seed 1: naive hit 0.267 -> final hit 0.900 | tracking 0.623 -> 0.873 | 5.4s
+  learning          seed 1: naive hit 0.267 -> final hit 0.900 | tracking 0.623 -> 0.873 | 5.3s
   learning          seed 2: naive hit 0.333 -> final hit 0.840 | tracking 0.687 -> 0.887 | 5.3s
   learning          seed 3: naive hit 0.200 -> final hit 0.780 | tracking 0.660 -> 0.859 | 5.4s
-  learning          seed 4: naive hit 0.333 -> final hit 0.880 | tracking 0.663 -> 0.887 | 5.4s
-  learning          seed 5: naive hit 0.267 -> final hit 0.780 | tracking 0.683 -> 0.869 | 5.2s
-  learning          seed 6: naive hit 0.333 -> final hit 0.820 | tracking 0.703 -> 0.880 | 5.4s
+  learning          seed 4: naive hit 0.333 -> final hit 0.880 | tracking 0.663 -> 0.887 | 5.3s
+  learning          seed 5: naive hit 0.267 -> final hit 0.780 | tracking 0.683 -> 0.869 | 5.1s
+  learning          seed 6: naive hit 0.333 -> final hit 0.820 | tracking 0.703 -> 0.880 | 5.3s
   learning          seed 7: naive hit 0.133 -> final hit 0.880 | tracking 0.673 -> 0.876 | 5.4s
   learning          seed 8: naive hit 0.333 -> final hit 0.680 | tracking 0.667 -> 0.862 | 5.4s
 
   no_plasticity     seed 1: naive hit 0.067 -> final hit 0.120 | tracking 0.510 -> 0.509 | 6.3s
   no_plasticity     seed 2: naive hit 0.200 -> final hit 0.080 | tracking 0.497 -> 0.504 | 6.3s
   no_plasticity     seed 3: naive hit 0.000 -> final hit 0.080 | tracking 0.477 -> 0.496 | 6.3s
-  no_plasticity     seed 4: naive hit 0.000 -> final hit 0.020 | tracking 0.523 -> 0.484 | 6.5s
+  no_plasticity     seed 4: naive hit 0.000 -> final hit 0.020 | tracking 0.523 -> 0.484 | 6.4s
   no_plasticity     seed 5: naive hit 0.000 -> final hit 0.060 | tracking 0.487 -> 0.500 | 6.4s
   no_plasticity     seed 6: naive hit 0.000 -> final hit 0.020 | tracking 0.520 -> 0.535 | 6.3s
   no_plasticity     seed 7: naive hit 0.267 -> final hit 0.120 | tracking 0.533 -> 0.473 | 6.3s
-  no_plasticity     seed 8: naive hit 0.067 -> final hit 0.080 | tracking 0.517 -> 0.506 | 6.3s
+  no_plasticity     seed 8: naive hit 0.067 -> final hit 0.080 | tracking 0.517 -> 0.506 | 6.2s
 
-  surrogate_spikes  seed 1: naive hit 0.133 -> final hit 0.120 | tracking 0.507 -> 0.465 | 6.5s
-  surrogate_spikes  seed 2: naive hit 0.067 -> final hit 0.140 | tracking 0.493 -> 0.531 | 6.4s
-  surrogate_spikes  seed 3: naive hit 0.000 -> final hit 0.100 | tracking 0.490 -> 0.499 | 6.4s
-  surrogate_spikes  seed 4: naive hit 0.067 -> final hit 0.200 | tracking 0.530 -> 0.494 | 6.3s
+  surrogate_spikes  seed 1: naive hit 0.133 -> final hit 0.120 | tracking 0.507 -> 0.465 | 6.4s
+  surrogate_spikes  seed 2: naive hit 0.067 -> final hit 0.140 | tracking 0.493 -> 0.531 | 6.6s
+  surrogate_spikes  seed 3: naive hit 0.000 -> final hit 0.100 | tracking 0.490 -> 0.499 | 6.6s
+  surrogate_spikes  seed 4: naive hit 0.067 -> final hit 0.200 | tracking 0.530 -> 0.494 | 6.4s
   surrogate_spikes  seed 5: naive hit 0.067 -> final hit 0.180 | tracking 0.473 -> 0.496 | 6.4s
   surrogate_spikes  seed 6: naive hit 0.000 -> final hit 0.060 | tracking 0.460 -> 0.476 | 6.5s
   surrogate_spikes  seed 7: naive hit 0.133 -> final hit 0.120 | tracking 0.567 -> 0.476 | 6.4s
-  surrogate_spikes  seed 8: naive hit 0.000 -> final hit 0.160 | tracking 0.403 -> 0.514 | 6.5s
+  surrogate_spikes  seed 8: naive hit 0.000 -> final hit 0.160 | tracking 0.403 -> 0.514 | 6.4s
 
   robustness checks (reusing the sessions already run — no re-simulation)
     no smoothing (raw per-decision data) -> tracking gap 0.204 +/- 0.023
@@ -77,4 +77,4 @@ learning_vs_surrogate_spikes__final_hit_rate: gap +0.685, d = 11.35, p = 1.55e-0
 learning_vs_surrogate_spikes__final_tracking: gap +0.380, d = 22.33, p = 1.55e-04
     (exact two-sided permutation test, 12870 permutations, floor p=1.554e-04)
 
-wrote outputs/results_learning.json and outputs/fig1_learning_curve.png (145.3s)
+wrote outputs/results_learning.json and outputs/fig1_learning_curve.png (145.0s)

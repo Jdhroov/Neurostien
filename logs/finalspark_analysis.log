@@ -1,0 +1,24 @@
+
+------------------------------------------------------------------------------
+FinalSpark real-data module — SKIPPED (no recordings found)
+------------------------------------------------------------------------------
+  Looked in: data/finalspark/  for *.h5, *.hdf5, *.npy, *.csv
+
+  This is not an error. The dataset is deliberately NOT bundled with this repository:
+  it belongs to FinalSpark and is obtained directly from them.
+
+  To enable this module:
+    1. Visit https://finalspark.com/neuroplatform/ and use the "Request Data Set" form.
+       Access to the recording archive is free for research use
+       (Jordan et al. 2024, Frontiers in Artificial Intelligence 7:1376042).
+    2. Put the files you receive in  data/finalspark/
+    3. For HDF5 files also:  pip install h5py    (optional dependency)
+    4. Rerun:  python finalspark_analysis.py
+
+  Every other result in this package is unaffected; run_all.py completes without it.
+
+  REMINDER, so it is never forgotten once the data IS present: those recordings are
+  spontaneous / other-task neural activity. They are NOT neurons playing Pong, and
+  nothing derived from them is a task-performance result.
+------------------------------------------------------------------------------
+
