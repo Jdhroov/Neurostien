@@ -538,35 +538,39 @@ real cells.** That is what we are asking for. See [`PROPOSAL.md`](PROPOSAL.md).
 
 ## References
 
-Full entries, with the verbatim quotes checked against each primary source, are in
-[`citations.py`](citations.py) — run `python citations.py` to print them.
+Numbered as in [`PAPER.md`](PAPER.md) (order of first citation there). Every entry was
+verified against the Crossref record for its DOI on 2026-08-13. Full entries with the
+verbatim quotes read from each primary source are in [`citations.py`](citations.py) — run
+`python citations.py` to print them.
 
-1. Kagan, B.J., et al. (2022). *In vitro* neurons learn and exhibit sentience when embodied
-   in a simulated game-world. **Neuron** 110(23), 3952–3969.e8. doi:10.1016/j.neuron.2022.09.001
-2. Balci, F., et al. (2023). A response to claims of emergent intelligence and sentience in
-   a dish. **Neuron** 111(5), 604–605. doi:10.1016/j.neuron.2023.02.009
-3. Budzinski, R.C., et al. (2018). Nonstationary transition to phase synchronization of
-   neural networks induced by the coupling architecture. **Physica A** 507, 321–334.
-   doi:10.1016/j.physa.2018.05.076
-4. Friston, K. (2010). The free-energy principle: a unified brain theory? **Nat. Rev.
-   Neurosci.** 11(2), 127–138. doi:10.1038/nrn2787
-5. Golomb, D., Wang, X.-J., Rinzel, J. (1994). Synchronization properties of spindle
-   oscillations in a thalamic reticular nucleus model. **J. Neurophysiol.** 72(3), 1109–1126.
-6. Golomb, D., Rinzel, J. (1993). Dynamics of globally coupled inhibitory neurons with
-   heterogeneity. **Phys. Rev. E** 48(6), 4810–4814.
-7. Horowitz, M. (2014). Computing's energy problem (and what we can do about it).
-   **ISSCC Digest of Technical Papers**, 10–14. doi:10.1109/ISSCC.2014.6757323
-8. Davies, M., et al. (2018). Loihi: a neuromorphic manycore processor with on-chip
-   learning. **IEEE Micro** 38(1), 82–99. doi:10.1109/MM.2018.112130359
-9. Merolla, P.A., et al. (2014). A million spiking-neuron integrated circuit with a scalable
-   communication network and interface. **Science** 345(6197), 668–673. doi:10.1126/science.1254642
-10. Rajendran, B., et al. (2019). Low-power neuromorphic hardware for signal processing
-    applications. **IEEE Signal Process. Mag.** 36(6), 97–110. doi:10.1109/MSP.2019.2933719
-11. Attwell, D., Laughlin, S.B. (2001). An energy budget for signaling in the grey matter of
-    the brain. **J. Cereb. Blood Flow Metab.** 21(10), 1133–1145. doi:10.1097/00004647-200110000-00001
-12. Jordan, F.D., et al. (2024). Open and remotely accessible Neuroplatform for research in
-    wetware computing. **Front. Artif. Intell.** 7, 1376042. doi:10.3389/frai.2024.1376042
-13. NVIDIA. H100 Tensor Core GPU Datasheet. <https://www.nvidia.com/en-us/data-center/h100/>
+1. Strubell E, Ganesh A, McCallum A. Energy and policy considerations for deep learning in NLP. *Proc. 57th ACL*. 2019:3645–3650. <https://doi.org/10.18653/v1/P19-1355>
+2. Horowitz M. Computing's energy problem (and what we can do about it). *ISSCC Dig. Tech. Papers*. 2014:10–14. <https://doi.org/10.1109/ISSCC.2014.6757323>
+3. Davies M, Srinivasa N, Lin T-H, et al. Loihi: a neuromorphic manycore processor with on-chip learning. *IEEE Micro*. 2018;38(1):82–99. <https://doi.org/10.1109/MM.2018.112130359>
+4. Merolla PA, Arthur JV, Alvarez-Icaza R, et al. A million spiking-neuron integrated circuit with a scalable communication network and interface. *Science*. 2014;345(6197):668–673. <https://doi.org/10.1126/science.1254642>
+5. Rajendran B, Sebastian A, Schmuker M, Srinivasa N, Eleftheriou E. Low-power neuromorphic hardware for signal processing applications. *IEEE Signal Process. Mag.* 2019;36(6):97–110. <https://doi.org/10.1109/MSP.2019.2933719>
+6. Attwell D, Laughlin SB. An energy budget for signaling in the grey matter of the brain. *J. Cereb. Blood Flow Metab.* 2001;21(10):1133–1145. <https://doi.org/10.1097/00004647-200110000-00001>
+7. Kagan BJ, Kitchen AC, Tran NT, et al. In vitro neurons learn and exhibit sentience when embodied in a simulated game-world. *Neuron*. 2022;110(23):3952–3969.e8. <https://doi.org/10.1016/j.neuron.2022.09.001>
+8. Balci F, Ben Hamed S, Boraud T, et al. A response to claims of emergent intelligence and sentience in a dish. *Neuron*. 2023;111(5):604–605. <https://doi.org/10.1016/j.neuron.2023.02.009>
+9. Friston K. The free-energy principle: a unified brain theory? *Nat. Rev. Neurosci.* 2010;11(2):127–138. <https://doi.org/10.1038/nrn2787>
+10. Jordan FD, Kutter M, Comby J-M, Brozzi F, Kurtys E. Open and remotely accessible Neuroplatform for research in wetware computing. *Front. Artif. Intell.* 2024;7:1376042. <https://doi.org/10.3389/frai.2024.1376042>
+11. Brunel N, van Rossum MCW. Lapicque's 1907 paper: from frogs to integrate-and-fire. *Biol. Cybern.* 2007;97(5–6):337–339. <https://doi.org/10.1007/s00422-007-0190-0>
+12. Burkitt AN. A review of the integrate-and-fire neuron model: I. Homogeneous synaptic input. *Biol. Cybern.* 2006;95(1):1–19. <https://doi.org/10.1007/s00422-006-0068-6>
+13. Budzinski RC, Boaretto BRR, Rossi KL, Prado TL, Kurths J, Lopes SR. Nonstationary transition to phase synchronization of neural networks induced by the coupling architecture. *Physica A*. 2018;507:321–334. <https://doi.org/10.1016/j.physa.2018.05.076>
+14. Hebb DO. *The Organization of Behavior*. Wiley; 1949. Reissued Psychology Press, 2005. <https://doi.org/10.4324/9781410612403>
+15. Frémaux N, Gerstner W. Neuromodulated spike-timing-dependent plasticity, and theory of three-factor learning rules. *Front. Neural Circuits*. 2016;9:85. <https://doi.org/10.3389/fncir.2015.00085>
+16. Turrigiano GG. The self-tuning neuron: synaptic scaling of excitatory synapses. *Cell*. 2008;135(3):422–435. <https://doi.org/10.1016/j.cell.2008.10.008>
+17. Golomb D, Wang X-J, Rinzel J. Synchronization properties of spindle oscillations in a thalamic reticular nucleus model. *J. Neurophysiol.* 1994;72(3):1109–1126. <https://doi.org/10.1152/jn.1994.72.3.1109>
+18. Golomb D, Rinzel J. Dynamics of globally coupled inhibitory neurons with heterogeneity. *Phys. Rev. E*. 1993;48(6):4810–4814. <https://doi.org/10.1103/PhysRevE.48.4810>
+19. Kuramoto Y. *Chemical Oscillations, Waves, and Turbulence*. Springer; 1984. <https://doi.org/10.1007/978-3-642-69689-3>
+20. Cohen J. *Statistical Power Analysis for the Behavioral Sciences*. 2nd ed. Lawrence Erlbaum; 1988. <https://doi.org/10.4324/9780203771587>
+21. Quiroga RQ, Nadasdy Z, Ben-Shaul Y. Unsupervised spike detection and sorting with wavelets and superparamagnetic clustering. *Neural Comput.* 2004;16(8):1661–1687. <https://doi.org/10.1162/089976604774201631>
+22. NVIDIA Corporation. *NVIDIA H100 Tensor Core GPU Datasheet*. Accessed August 12, 2026. <https://www.nvidia.com/en-us/data-center/h100/>
+
+**Two quantities in the energy analysis are deliberately NOT cited**, because we did not
+verify a specific source for them: the free energy of ATP hydrolysis (30.5 and 57 kJ/mol)
+and the two inputs to the order-of-magnitude cross-check (~20 W brain power, ~10¹⁵ synaptic
+events/s). They are labelled as our own stated assumptions at every point of use. An
+unverified citation would be worse than an honest assumption.
 
 ---
 

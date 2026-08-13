@@ -11,7 +11,7 @@
 Machine learning's energy cost is now a first-order constraint, and biological neural
 tissue performs synaptic computation at an energy per event that silicon does not approach.
 Cultured neurons have been shown to adapt within a closed sensorimotor loop (DishBrain;
-Kagan et al., 2022), making biological substrate a candidate compute medium. Here we
+Kagan et al. [7]), making biological substrate a candidate compute medium. Here we
 reproduce that closed-loop learning pipeline entirely in simulation, on a single laptop
 CPU, and subject it to the ablation controls that determine whether the network — rather
 than the encoder and decoder — is what learns. A 120-neuron network of Poisson sensory
@@ -56,25 +56,26 @@ population synchrony
 ## 1 · Introduction
 
 The energy cost of large-scale machine learning has become a design constraint rather than
-an accounting detail. The dominant term in digital neural computation is not arithmetic but
-data movement: Horowitz [7] gives a 32-bit floating-point multiply at 3.7 pJ and a 32 KB
+an accounting detail; Strubell et al. [1] made the training-time energy and carbon cost of
+large natural-language models an object of explicit accounting rather than an externality.
+The dominant term in digital neural computation is not arithmetic but data movement: Horowitz [2] gives a 32-bit floating-point multiply at 3.7 pJ and a 32 KB
 cache access at 20 pJ in a 45 nm process, against 1.3–2.6 nJ for a DRAM access — a gap of
 two orders of magnitude between computing on a number and fetching it. Specialised
 neuromorphic silicon narrows this by co-locating memory and computation, reaching
-12.7–26 pJ per synaptic operation across several fabricated chips [8,9,10].
+12.7–26 pJ per synaptic operation across several fabricated chips [3,4,5].
 
 Biological tissue operates further down the same axis. From the grey-matter energy budget
-of Attwell and Laughlin [11], a single vesicle of glutamate released costs 1.64 × 10⁵ ATP
+of Attwell and Laughlin [6], a single vesicle of glutamate released costs 1.64 × 10⁵ ATP
 molecules, which converts to roughly 8–16 fJ per synaptic event — three orders of magnitude
 below the best neuromorphic figure. This is the quantitative motivation for treating
 cultured neurons as a compute substrate rather than only as an object of study.
 
-That possibility became concrete with DishBrain [1], in which cortical cell cultures on a
+That possibility became concrete with DishBrain [7], in which cortical cell cultures on a
 multi-electrode array were embedded in a simulated Pong environment and showed adaptation
 within minutes of gameplay, using predictable stimulation as feedback for good outcomes and
-unpredictable stimulation for bad ones — an implementation of the free-energy principle [4],
+unpredictable stimulation for bad ones — an implementation of the free-energy principle [9],
 under which a system acts to minimise the surprise of its sensory input. The strength of
-the claim in [1] was contested [2], principally over the interpretation of "sentience" and
+the claim in [7] was contested [8], principally over the interpretation of "sentience" and
 the adequacy of the controls; we cite both, and confine ourselves to the *method*.
 
 **What this work contributes.** Prior work established the paradigm on living cells. This
@@ -87,7 +88,7 @@ paper does three things that are complementary rather than novel:
    every per-operation energy is read from a primary source, with ranges rather than point
    values, and with the ordering claim weakened wherever the sources do not support it.
 3. It **implements and self-tests an analysis module for real multi-electrode recordings**
-   from the FinalSpark Neuroplatform [12], so that the measures reported here can be applied
+   from the FinalSpark Neuroplatform [10], so that the measures reported here can be applied
    unchanged to real signals. We have **not** obtained that dataset, and the module has
    therefore **not** been run on real recordings; we report this as an unmet objective in
    §5, not as a result.
@@ -130,7 +131,9 @@ and two motor populations of 30 (move-up, move-down).
 &nbsp;&nbsp;&nbsp;&nbsp;*r*<sub>drive</sub> = *r*<sub>max</sub> · min(|*e*| / *e*<sub>sat</sub>, 1),
 &nbsp;&nbsp; *r*<sub>max</sub> = 45 Hz, *e*<sub>sat</sub> = 0.35
 
-**Motor units** are leaky integrate-and-fire neurons, integrated by explicit Euler:
+**Motor units** are leaky integrate-and-fire (LIF) neurons — the model originating with
+Lapicque in 1907 (translated and discussed by Brunel and van Rossum [11]) and reviewed in the
+form used here by Burkitt [12]. They are integrated by explicit Euler:
 
 &nbsp;&nbsp;&nbsp;&nbsp;τ<sub>m</sub> d*v*<sub>i</sub>/d*t* = (*V*<sub>rest</sub> − *v*<sub>i</sub>) + *I*<sub>i</sub>(*t*) + ξ<sub>i</sub>(*t*)
 
@@ -146,10 +149,10 @@ The two motor populations inhibit each other through fixed, non-plastic cross-po
 synapses (weight 1.1), producing winner-take-all competition. Because this inhibition is
 symmetric it cannot encode a direction preference.
 
-We use LIF rather than the Rulkov map used by Budzinski et al. [3] because our learning rule
+We use LIF rather than the Rulkov map used by Budzinski et al. [13] because our learning rule
 is defined on conductance-based synaptic input, and because both the local field potential
 and the Golomb–Rinzel synchrony index require an explicit membrane potential. We retain
-from [3] the mean-field treatment of the LFP and the Kuramoto order parameter.
+from [13] the mean-field treatment of the LFP and the Kuramoto order parameter.
 
 **Initialisation.** The 60 × 60 sensory→motor matrix *W* is uniform (*w*₀ = 200/60 ≈ 3.33)
 with 2 % multiplicative jitter, then column-normalised. Nothing is pre-wired; measured naive
@@ -165,7 +168,7 @@ environment. **No other quantity influences the action.**
 ### 2.5 · Feedback stimulation
 
 The verdict on the previous move is delivered as stimulation during the current window,
-implementing the predictable/unpredictable contrast of [1] under the free-energy framing [4].
+implementing the predictable/unpredictable contrast of [7] under the free-energy framing [9].
 The two conditions deliver the **same mean drive** and differ only in predictability, and
 this equality is enforced by construction rather than asserted:
 
@@ -184,16 +187,21 @@ across the two motor populations — so neither can carry directional informatio
 ### 2.6 · Reward-modulated plasticity
 
 The reward for a decision is *r* = ±1 according to whether the paddle moved toward the ball,
-plus 2 on a hit and −2 on a miss. The weight update is Hebbian, gated by reward sign:
+plus 2 on a hit and −2 on a miss. The weight update is Hebbian in the sense of Hebb [14] —
+coincident pre- and post-synaptic activity strengthens a synapse — but gated by a third,
+global reward signal, making it an instance of the three-factor learning rules reviewed by
+Frémaux and Gerstner [15]:
 
 &nbsp;&nbsp;&nbsp;&nbsp;Δ*W*<sub>ji</sub> = η · *r* · *ŝ*<sub>j</sub> · *m̂*<sub>i</sub>,
 &nbsp;&nbsp; η = 0.05
 
 where *ŝ* and *m̂* are the window's sensory and motor spike counts each normalised by their
 population maximum. Weights are clipped to [0, 3*w*₀] and then **homeostatically
-normalised** so that every motor neuron's total incoming weight is held at 200. Learning
-therefore *redistributes* drive between the two sensory populations rather than inflating
-it, which is what stabilises the learning curve.
+normalised** so that every motor neuron's total incoming weight is held at 200 — a
+multiplicative rescaling in the spirit of the synaptic scaling described by Turrigiano [16],
+though applied here per decision as an algorithmic stabiliser rather than as a model of the
+biological process. Learning therefore *redistributes* drive between the two sensory
+populations rather than inflating it, which is what stabilises the learning curve.
 
 **Which mechanism constitutes learning.** The process that changes the network over time is
 this weight update. The calm/chaotic stimulation is *how* the reward sign is physically
@@ -228,17 +236,18 @@ should be near zero in the controls if no information reaches the decoder by ano
   hit rate depends on the paddle geometry and ball speed, so it is *measured* with a
   coin-flipping agent on the same environment and seeds rather than assumed.
 - **LFP**: the network mean field *V*(*t*) = ⟨*v*<sub>i</sub>(*t*)⟩ over the motor population.
-  Both Budzinski et al. [3] and Golomb, Wang and Rinzel [5] treat the population-averaged
+  Both Budzinski et al. [13] and Golomb, Wang and Rinzel [17] treat the population-averaged
   voltage as the analogue of an experimentally recorded local field potential.
-- **Population synchrony χ**, exactly as defined in [5,6]:
+- **Population synchrony χ**, exactly as defined in [17,18]:
 
   &nbsp;&nbsp;&nbsp;&nbsp;χ² = Var<sub>t</sub>[*V*(*t*)] / ⟨Var<sub>t</sub>[*v*<sub>i</sub>(*t*)]⟩<sub>i</sub>
 
   χ = 1 for a fully synchronous population and → 0 for an incoherent one. For *N*
   independent neurons the definition gives χ = 1/√*N*; with *N* = 60 that floor is **0.129**,
   and all reported values are quoted against it rather than against zero.
-- **Kuramoto order parameter** *R*(*t*) = |⟨exp(*i*φ<sub>i</sub>(*t*))⟩|, with per-neuron
-  phase advancing linearly from 0 to 2π between consecutive spikes, following [3].
+- **Kuramoto order parameter** *R*(*t*) = |⟨exp(*i*φ<sub>i</sub>(*t*))⟩| — the coherence
+  measure introduced by Kuramoto [19] — with per-neuron phase advancing linearly from 0 to
+  2π between consecutive spikes, applied to spiking networks following [13].
 - **Weight selectivity** (diagnostic only, never used by the loop): the normalised difference
   between congruent (above→up, below→down) and incongruent weight mass, +1 for perfect
   selectivity and 0 for symmetric.
@@ -246,6 +255,7 @@ should be near zero in the controls if no information reaches the decoder by ano
 All reported quantities are the mean ± s.d. across **8 fixed seeds (1–8)**, listed in code.
 Significance is assessed by an **exact two-sided permutation test** enumerating all
 C(16,8) = 12,870 label assignments; its attainable minimum *p* is 2/12,870 = 1.55 × 10⁻⁴.
+Effect sizes are Cohen's *d* with the pooled standard deviation, as defined by Cohen [20].
 
 ### 2.9 · Energy method
 
@@ -278,10 +288,12 @@ affinity pinning is likewise unavailable on macOS.
 ### 2.10 · Real-data module
 
 `finalspark_analysis.py` is written to apply the same LFP, χ and Kuramoto implementations to
-real multi-electrode recordings from the FinalSpark Neuroplatform [12], whose archive is
+real multi-electrode recordings from the FinalSpark Neuroplatform [10], whose archive is
 available free for research use. Spikes are detected by threshold crossing at 4.5 robust
-standard deviations (median absolute deviation / 0.6745) below baseline, after a
-sliding-window high-pass.
+standard deviations below baseline, after a sliding-window high-pass, where the robust
+standard deviation is estimated as median(|*x*|)/0.6745 — the estimator introduced for
+extracellular spike detection by Quiroga et al. [21], which avoids the inflation of the
+plain standard deviation by the spikes themselves.
 
 **We have not obtained that dataset, and this module has therefore never been run on real
 recordings.** It has been exercised end-to-end only on clearly-labelled synthetic input,
@@ -378,28 +390,39 @@ as expected for a network with shared input and lateral inhibition.
 | Substrate | Energy / synaptic op | Energy / decision | Status |
 | --- | --- | --- | --- |
 | Python simulation, this laptop | 3.4 × 10⁻⁷ – 1.4 × 10⁻⁶ J (est.) | 3.03 – 16.2 mJ | workload measured, energy **estimated** |
-| CPU, native / optimised | 25 pJ – 2.6 nJ | 225 nJ – 23.4 µJ | projected [7] |
-| GPU | 1.4 pJ – 0.84 nJ | 12.7 nJ – 7.51 µJ | projected [13,7] |
-| Neuromorphic | 12.7 – 26 pJ | 114 – 234 nJ | projected [8,9,10] |
-| Biological (idealised, in vivo) | 8.3 – 15.5 fJ | 74.6 – 139 pJ | projected [11] |
+| CPU, native / optimised | 25 pJ – 2.6 nJ | 225 nJ – 23.4 µJ | projected [2] |
+| GPU | 1.4 pJ – 0.84 nJ | 12.7 nJ – 7.51 µJ | projected [2,22] |
+| Neuromorphic | 12.7 – 26 pJ | 114 – 234 nJ | projected [3,4,5] |
+| Biological (idealised, in vivo) | 8.3 – 15.5 fJ | 74.6 – 139 pJ | projected [6] |
 
 Derivations. **CPU**: lower bound, a 32-bit FP multiply-accumulate (3.7 + 0.9 = 4.6 pJ) plus
 a 32 KB cache access (20 pJ per 64-bit line, which holds two float32 weights → 10.0 pJ) plus
 instruction overhead (70 pJ/instruction amortised over an 8-wide SIMD group → 8.8 pJ) =
-23.4 pJ; upper bound, one DRAM access per synapse (1.3–2.6 nJ); all from [7] at 45 nm, 0.9 V.
+23.4 pJ; upper bound, one DRAM access per synapse (1.3–2.6 nJ); all from [2] at 45 nm, 0.9 V.
 **GPU**: lower bound 2 FLOP × 700 W ÷ 989 TFLOPS = 1.4 pJ (compute-bound, perfect reuse);
 upper bound 4 B × 700 W ÷ 3.35 TB/s = 0.84 nJ (every synapse fetches its own weight from
-HBM, all board power charged to that traffic); both from [13]. **Neuromorphic**: the range
-across TrueNorth 26 pJ at 28 nm [9], Loihi 23.6 pJ at 14 nm ([8], Table 2 — a *minimum*, at
-0.75 V, *pre-silicon*), DYNAP-SE 17 pJ at 180 nm and ODIN 12.7 pJ at 28 nm [10]; these span
-180 nm to 14 nm and are not like-for-like. **Biological**: 1.64 × 10⁵ ATP per vesicle [11],
-converted at 30.5 kJ/mol (standard state) and at 57 kJ/mol (an assumed cytosolic value, not
-a cited one). An independent order-of-magnitude cross-check — a ~20 W brain at ~10¹⁵
-synaptic events/s implies ~20 fJ per event — agrees within a factor of ~2.
+HBM, all board power charged to that traffic); both from [22]. **Neuromorphic**: the range
+across TrueNorth 26 pJ at 28 nm [4], Loihi 23.6 pJ at 14 nm ([3], Table 2 — a *minimum*, at
+0.75 V, *pre-silicon*), DYNAP-SE 17 pJ at 180 nm and ODIN 12.7 pJ at 28 nm [5]; these span
+180 nm to 14 nm and are not like-for-like. **Biological**: 1.64 × 10⁵ ATP per vesicle, which is the figure reported by
+Attwell and Laughlin [6], converted to joules at 30.5 kJ/mol and at 57 kJ/mol per mole of
+ATP hydrolysed. **Both free-energy values are stated assumptions of ours, not figures taken
+from any source cited here**: 30.5 kJ/mol is the standard-state value found in biochemistry
+textbooks, and 57 kJ/mol is a representative cytosolic value. We flag them as assumptions
+rather than attach a citation we did not verify. The biological estimate is directly
+proportional to this choice, and choosing the higher end of the cytosolic range would make
+the biological figure *larger*, so the choice is not self-serving.
 
-**A unit mismatch, disclosed because it favours our own conservatism.** [11] reports energy
-per *vesicle released*, at an assumed release probability of ~0.25, whereas our counter
-counts *spike arrivals at synapses*. Charging a full vesicle to every arrival therefore
+An independent order-of-magnitude cross-check — a ~20 W brain performing ~10¹⁵ synaptic
+events per second implies ~20 fJ per event — agrees with the bottom-up figure within a factor
+of ~2. **Both inputs to this cross-check are round approximations we did not source to a
+specific paper**, so it is offered as a sanity check on the order of magnitude and nothing
+more; the cited bottom-up derivation from [6] is the figure we rely on.
+
+**A unit mismatch, disclosed because it favours our own conservatism.** Attwell and Laughlin
+[6] report energy per *vesicle released*, and their budget assumes a release probability of
+~0.25 (they take each action potential to release ~2,000 vesicles from ~8,000 boutons),
+whereas our counter counts *spike arrivals at synapses*. Charging a full vesicle to every arrival therefore
 **overstates** the biological cost by roughly 4×; under the matching convention the figure
 would be ~2–4 fJ. We retain the conservative convention.
 
@@ -559,49 +582,136 @@ The authors declare no competing interests. No funding was received.
 
 ## References
 
-1. Kagan, B.J., Kitchen, A.C., Tran, N.T., Habibollahi, F., Khajehnejad, M., Parker, B.J.,
-   Bhat, A., Rollo, B., Razi, A., Friston, K.J. (2022). *In vitro* neurons learn and exhibit
-   sentience when embodied in a simulated game-world. *Neuron* **110**(23), 3952–3969.e8.
-   doi:10.1016/j.neuron.2022.09.001
-2. Balci, F., Ben Hamed, S., Boraud, T., Bouret, S., Brochier, T., Brun, C., Cohen, J.Y.,
-   Coutureau, E., et al. [30 authors] (2023). A response to claims of emergent intelligence
-   and sentience in a dish. *Neuron* **111**(5), 604–605. doi:10.1016/j.neuron.2023.02.009
-3. Budzinski, R.C., Boaretto, B.R.R., Rossi, K.L., Prado, T.L., Kurths, J., Lopes, S.R.
-   (2018). Nonstationary transition to phase synchronization of neural networks induced by
-   the coupling architecture. *Physica A* **507**, 321–334. doi:10.1016/j.physa.2018.05.076
-4. Friston, K. (2010). The free-energy principle: a unified brain theory? *Nature Reviews
-   Neuroscience* **11**(2), 127–138. doi:10.1038/nrn2787
-5. Golomb, D., Wang, X.-J., Rinzel, J. (1994). Synchronization properties of spindle
-   oscillations in a thalamic reticular nucleus model. *Journal of Neurophysiology*
-   **72**(3), 1109–1126. doi:10.1152/jn.1994.72.3.1109
-6. Golomb, D., Rinzel, J. (1993). Dynamics of globally coupled inhibitory neurons with
-   heterogeneity. *Physical Review E* **48**(6), 4810–4814. doi:10.1103/PhysRevE.48.4810
-7. Horowitz, M. (2014). 1.1 Computing's energy problem (and what we can do about it).
-   *2014 IEEE International Solid-State Circuits Conference (ISSCC) Digest of Technical
-   Papers*, 10–14. doi:10.1109/ISSCC.2014.6757323
-8. Davies, M., Srinivasa, N., Lin, T.-H., Chinya, G., Cao, Y., Choday, S.H., Dimou, G.,
-   Joshi, P., Imam, N., Jain, S., et al. (2018). Loihi: a neuromorphic manycore processor
-   with on-chip learning. *IEEE Micro* **38**(1), 82–99. doi:10.1109/MM.2018.112130359
-9. Merolla, P.A., Arthur, J.V., Alvarez-Icaza, R., Cassidy, A.S., Sawada, J., Akopyan, F.,
-   Jackson, B.L., Imam, N., Guo, C., Nakamura, Y., et al. (2014). A million spiking-neuron
-   integrated circuit with a scalable communication network and interface. *Science*
-   **345**(6197), 668–673. doi:10.1126/science.1254642
-10. Rajendran, B., Sebastian, A., Schmuker, M., Srinivasa, N., Eleftheriou, E. (2019).
-    Low-power neuromorphic hardware for signal processing applications: a review of
-    architectural and system-level design approaches. *IEEE Signal Processing Magazine*
-    **36**(6), 97–110. doi:10.1109/MSP.2019.2933719
-11. Attwell, D., Laughlin, S.B. (2001). An energy budget for signaling in the grey matter of
-    the brain. *Journal of Cerebral Blood Flow and Metabolism* **21**(10), 1133–1145.
-    doi:10.1097/00004647-200110000-00001
-12. Jordan, F.D., Kutter, M., Comby, J.-M., Brozzi, F., Kurtys, E. (2024). Open and remotely
-    accessible Neuroplatform for research in wetware computing. *Frontiers in Artificial
-    Intelligence* **7**, 1376042. doi:10.3389/frai.2024.1376042
-13. NVIDIA Corporation. *NVIDIA H100 Tensor Core GPU Datasheet*.
-    https://www.nvidia.com/en-us/data-center/h100/ (accessed 2026-08-12).
+References are numbered in order of first citation. Every entry below was verified against
+the Crossref record for its DOI on 2026-08-13; the linked DOI resolves to the publisher's
+version of record. Where a book carries a later reissue DOI, the original year of
+publication is given first and the reissue is noted.
 
-*Reference 6 is cited as the origin of the χ measure; its definition was read in the form
-restated in full by reference 5. All other references were consulted directly at the
-locations quoted in `citations.py`, and every record was confirmed against Crossref or the
-publisher during the verification pass. Reference 2 was cited incorrectly in an earlier draft
-(wrong authors and pages) and was corrected against the Crossref record; the error and its
-correction are documented in `VERIFICATION.md` and in `citations.py`.*
+1. Strubell E, Ganesh A, McCallum A. Energy and policy considerations for deep learning in
+   NLP. *Proceedings of the 57th Annual Meeting of the Association for Computational
+   Linguistics*. 2019:3645–3650. doi:10.18653/v1/P19-1355.
+   <https://doi.org/10.18653/v1/P19-1355>
+
+2. Horowitz M. 1.1 Computing's energy problem (and what we can do about it). *2014 IEEE
+   International Solid-State Circuits Conference (ISSCC) Digest of Technical Papers*.
+   2014:10–14. doi:10.1109/ISSCC.2014.6757323.
+   <https://doi.org/10.1109/ISSCC.2014.6757323>
+
+3. Davies M, Srinivasa N, Lin T-H, et al. Loihi: a neuromorphic manycore processor with
+   on-chip learning. *IEEE Micro*. 2018;38(1):82–99. doi:10.1109/MM.2018.112130359.
+   <https://doi.org/10.1109/MM.2018.112130359>
+
+4. Merolla PA, Arthur JV, Alvarez-Icaza R, et al. A million spiking-neuron integrated circuit
+   with a scalable communication network and interface. *Science*. 2014;345(6197):668–673.
+   doi:10.1126/science.1254642. <https://doi.org/10.1126/science.1254642>
+
+5. Rajendran B, Sebastian A, Schmuker M, Srinivasa N, Eleftheriou E. Low-power neuromorphic
+   hardware for signal processing applications: a review of architectural and system-level
+   design approaches. *IEEE Signal Processing Magazine*. 2019;36(6):97–110.
+   doi:10.1109/MSP.2019.2933719. <https://doi.org/10.1109/MSP.2019.2933719>
+
+6. Attwell D, Laughlin SB. An energy budget for signaling in the grey matter of the brain.
+   *Journal of Cerebral Blood Flow & Metabolism*. 2001;21(10):1133–1145.
+   doi:10.1097/00004647-200110000-00001.
+   <https://doi.org/10.1097/00004647-200110000-00001>
+
+7. Kagan BJ, Kitchen AC, Tran NT, et al. In vitro neurons learn and exhibit sentience when
+   embodied in a simulated game-world. *Neuron*. 2022;110(23):3952–3969.e8.
+   doi:10.1016/j.neuron.2022.09.001. <https://doi.org/10.1016/j.neuron.2022.09.001>
+
+8. Balci F, Ben Hamed S, Boraud T, et al. A response to claims of emergent intelligence and
+   sentience in a dish. *Neuron*. 2023;111(5):604–605. doi:10.1016/j.neuron.2023.02.009.
+   <https://doi.org/10.1016/j.neuron.2023.02.009>
+
+9. Friston K. The free-energy principle: a unified brain theory? *Nature Reviews
+   Neuroscience*. 2010;11(2):127–138. doi:10.1038/nrn2787.
+   <https://doi.org/10.1038/nrn2787>
+
+10. Jordan FD, Kutter M, Comby J-M, Brozzi F, Kurtys E. Open and remotely accessible
+    Neuroplatform for research in wetware computing. *Frontiers in Artificial Intelligence*.
+    2024;7:1376042. doi:10.3389/frai.2024.1376042.
+    <https://doi.org/10.3389/frai.2024.1376042>
+
+11. Brunel N, van Rossum MCW. Lapicque's 1907 paper: from frogs to integrate-and-fire.
+    *Biological Cybernetics*. 2007;97(5–6):337–339. doi:10.1007/s00422-007-0190-0.
+    <https://doi.org/10.1007/s00422-007-0190-0>
+
+12. Burkitt AN. A review of the integrate-and-fire neuron model: I. Homogeneous synaptic
+    input. *Biological Cybernetics*. 2006;95(1):1–19. doi:10.1007/s00422-006-0068-6.
+    <https://doi.org/10.1007/s00422-006-0068-6>
+
+13. Budzinski RC, Boaretto BRR, Rossi KL, Prado TL, Kurths J, Lopes SR. Nonstationary
+    transition to phase synchronization of neural networks induced by the coupling
+    architecture. *Physica A: Statistical Mechanics and its Applications*. 2018;507:321–334.
+    doi:10.1016/j.physa.2018.05.076. <https://doi.org/10.1016/j.physa.2018.05.076>
+
+14. Hebb DO. *The Organization of Behavior: A Neuropsychological Theory*. New York: Wiley;
+    1949. Reissued by Psychology Press, 2005. doi:10.4324/9781410612403.
+    <https://doi.org/10.4324/9781410612403>
+
+15. Frémaux N, Gerstner W. Neuromodulated spike-timing-dependent plasticity, and theory of
+    three-factor learning rules. *Frontiers in Neural Circuits*. 2016;9:85.
+    doi:10.3389/fncir.2015.00085. <https://doi.org/10.3389/fncir.2015.00085>
+
+16. Turrigiano GG. The self-tuning neuron: synaptic scaling of excitatory synapses. *Cell*.
+    2008;135(3):422–435. doi:10.1016/j.cell.2008.10.008.
+    <https://doi.org/10.1016/j.cell.2008.10.008>
+
+17. Golomb D, Wang X-J, Rinzel J. Synchronization properties of spindle oscillations in a
+    thalamic reticular nucleus model. *Journal of Neurophysiology*. 1994;72(3):1109–1126.
+    doi:10.1152/jn.1994.72.3.1109. <https://doi.org/10.1152/jn.1994.72.3.1109>
+
+18. Golomb D, Rinzel J. Dynamics of globally coupled inhibitory neurons with heterogeneity.
+    *Physical Review E*. 1993;48(6):4810–4814. doi:10.1103/PhysRevE.48.4810.
+    <https://doi.org/10.1103/PhysRevE.48.4810>
+
+19. Kuramoto Y. *Chemical Oscillations, Waves, and Turbulence*. Springer Series in
+    Synergetics, vol. 19. Berlin: Springer; 1984. doi:10.1007/978-3-642-69689-3.
+    <https://doi.org/10.1007/978-3-642-69689-3>
+
+20. Cohen J. *Statistical Power Analysis for the Behavioral Sciences*. 2nd ed. Hillsdale, NJ:
+    Lawrence Erlbaum Associates; 1988. Reissued by Routledge.
+    doi:10.4324/9780203771587. <https://doi.org/10.4324/9780203771587>
+
+21. Quiroga RQ, Nadasdy Z, Ben-Shaul Y. Unsupervised spike detection and sorting with
+    wavelets and superparamagnetic clustering. *Neural Computation*. 2004;16(8):1661–1687.
+    doi:10.1162/089976604774201631. <https://doi.org/10.1162/089976604774201631>
+
+22. NVIDIA Corporation. *NVIDIA H100 Tensor Core GPU Datasheet*. Santa Clara, CA: NVIDIA;
+    2023. Accessed August 12, 2026. <https://www.nvidia.com/en-us/data-center/h100/>
+    *(Vendor specification, not an independent measurement; used only to bracket the GPU row
+    between a compute-bound floor and a memory-bandwidth-bound ceiling.)*
+
+---
+
+## Note on citation practice
+
+Three classes of statement appear in this paper, and they are deliberately treated
+differently.
+
+**Cited.** Every number, equation, method and claim taken from prior work carries an inline
+numbered citation to the source it came from. The specific per-operation energy figures in
+Table 2 were read from the primary documents — Horowitz's Figure 1.1.9 [2], Merolla et al.'s
+"26 pJ per synaptic event" [4], Davies et al.'s Table 2 [3], the comparison table in
+Rajendran et al. [5], and Attwell and Laughlin's "1.64 × 10⁵ ATP molecules" per vesicle [6] —
+rather than from secondary summaries. Verbatim quotes from each, with the location read, are
+recorded in `citations.py` in the accompanying repository.
+
+**Explicitly assumed, and not attributed to anyone.** Two quantities used in the energy
+analysis are *ours*, not the literature's: the free energy of ATP hydrolysis (30.5 and
+57 kJ/mol) and the two inputs to the order-of-magnitude cross-check (~20 W brain power,
+~10¹⁵ synaptic events per second). These are labelled as assumptions at every point of use.
+We could have attached plausible-looking citations to them; we did not, because we did not
+verify a specific source for each, and an unverified citation is worse than an honest
+assumption.
+
+**Ours.** All results in §3, all parameter values in §2, and the software are original to
+this work and carry no citation. The one figure in Table 2 that is ours — the Python
+simulation's energy — is labelled a measurement of workload and an *estimate* of energy.
+
+A note on a corrected error, kept visible rather than removed: reference [8] was cited in an
+earlier draft with the wrong authors and page range. The title and DOI were correct, but the
+attribution had been written from memory instead of checked. It was caught during
+adversarial verification, corrected against the Crossref record, and the incident is
+documented in `VERIFICATION.md` and in `citations.py`. Every reference above has since been
+checked against Crossref.

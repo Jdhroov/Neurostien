@@ -285,6 +285,85 @@ REFERENCES: dict[str, Reference] = {
               "only to bracket the GPU row between a compute-bound floor and a "
               "memory-bandwidth-bound ceiling, both derived arithmetically below."),
     ),
+    # ---------------------------------------------------------------------------------
+    # Method attributions added after review: every borrowed model, rule, metric and
+    # convention now carries a citation, not just the energy figures. All records below
+    # were verified against the Crossref API on 2026-08-13.
+    # ---------------------------------------------------------------------------------
+    "strubell2019": Reference(
+        key="strubell2019",
+        citation=("Strubell, E., Ganesh, A., McCallum, A. (2019). Energy and policy "
+                  "considerations for deep learning in NLP. Proceedings of the 57th Annual "
+                  "Meeting of the Association for Computational Linguistics, 3645-3650."),
+        doi="10.18653/v1/P19-1355", url="https://doi.org/10.18653/v1/P19-1355",
+        note=("Cited for the premise that ML training energy is a first-order cost. We cite it "
+              "for having made that cost an object of explicit accounting, and deliberately do "
+              "NOT quote a specific figure from it, because we did not read its numbers."),
+    ),
+    "brunel2007": Reference(
+        key="brunel2007",
+        citation=("Brunel, N., van Rossum, M.C.W. (2007). Lapicque's 1907 paper: from frogs to "
+                  "integrate-and-fire. Biological Cybernetics 97(5-6), 337-339."),
+        doi="10.1007/s00422-007-0190-0", url="https://doi.org/10.1007/s00422-007-0190-0",
+        note="Origin of the integrate-and-fire neuron model used for the motor population.",
+    ),
+    "burkitt2006": Reference(
+        key="burkitt2006",
+        citation=("Burkitt, A.N. (2006). A review of the integrate-and-fire neuron model: "
+                  "I. Homogeneous synaptic input. Biological Cybernetics 95(1), 1-19."),
+        doi="10.1007/s00422-006-0068-6", url="https://doi.org/10.1007/s00422-006-0068-6",
+        note="The LIF formulation in the form used here.",
+    ),
+    "hebb1949": Reference(
+        key="hebb1949",
+        citation=("Hebb, D.O. (1949). The Organization of Behavior: A Neuropsychological "
+                  "Theory. New York: Wiley. Reissued by Psychology Press, 2005."),
+        doi="10.4324/9781410612403", url="https://doi.org/10.4324/9781410612403",
+        note=("Origin of the coincidence-based synaptic rule. The DOI is the Psychology Press "
+              "reissue; the original is the 1949 Wiley edition."),
+    ),
+    "fremaux2016": Reference(
+        key="fremaux2016",
+        citation=("Fremaux, N., Gerstner, W. (2016). Neuromodulated spike-timing-dependent "
+                  "plasticity, and theory of three-factor learning rules. Frontiers in Neural "
+                  "Circuits 9, 85."),
+        doi="10.3389/fncir.2015.00085", url="https://doi.org/10.3389/fncir.2015.00085",
+        note=("Our learning rule is a three-factor rule in this sense: Hebbian coincidence "
+              "gated by a third, global reward signal."),
+    ),
+    "turrigiano2008": Reference(
+        key="turrigiano2008",
+        citation=("Turrigiano, G.G. (2008). The self-tuning neuron: synaptic scaling of "
+                  "excitatory synapses. Cell 135(3), 422-435."),
+        doi="10.1016/j.cell.2008.10.008", url="https://doi.org/10.1016/j.cell.2008.10.008",
+        note=("Cited for the multiplicative-rescaling idea behind our homeostatic "
+              "normalisation. NOTE the honest limit stated in PAPER.md: ours is applied per "
+              "decision as an algorithmic stabiliser, and is not a model of the biological "
+              "process this paper describes."),
+    ),
+    "kuramoto1984": Reference(
+        key="kuramoto1984",
+        citation=("Kuramoto, Y. (1984). Chemical Oscillations, Waves, and Turbulence. Springer "
+                  "Series in Synergetics vol. 19. Berlin: Springer."),
+        doi="10.1007/978-3-642-69689-3", url="https://doi.org/10.1007/978-3-642-69689-3",
+        note="Origin of the order parameter R used in neuron_pong.kuramoto_order_parameter.",
+    ),
+    "cohen1988": Reference(
+        key="cohen1988",
+        citation=("Cohen, J. (1988). Statistical Power Analysis for the Behavioral Sciences, "
+                  "2nd ed. Hillsdale, NJ: Lawrence Erlbaum Associates. Reissued by Routledge."),
+        doi="10.4324/9780203771587", url="https://doi.org/10.4324/9780203771587",
+        note="Definition of the effect size d reported throughout run_experiment.py.",
+    ),
+    "quiroga2004": Reference(
+        key="quiroga2004",
+        citation=("Quiroga, R.Q., Nadasdy, Z., Ben-Shaul, Y. (2004). Unsupervised spike "
+                  "detection and sorting with wavelets and superparamagnetic clustering. "
+                  "Neural Computation 16(8), 1661-1687."),
+        doi="10.1162/089976604774201631", url="https://doi.org/10.1162/089976604774201631",
+        note=("Source of the robust threshold median(|x|)/0.6745 used for spike detection in "
+              "finalspark_analysis.detect_spikes."),
+    ),
 }
 
 
@@ -452,7 +531,9 @@ def bibliography(keys: Optional[tuple[str, ...]] = None) -> str:
         r = REFERENCES[k]
         entry = f"[{i}] {r.citation}"
         if r.doi:
-            entry += f" doi:{r.doi}"
+            entry += f" doi:{r.doi}  https://doi.org/{r.doi}"
+        elif r.url:
+            entry += f"  {r.url}"
         lines.append(entry)
     return "\n".join(lines)
 
