@@ -323,5 +323,36 @@ adversarial pass.
 
 ---
 
+## Promotion record
+
+Per the brief's two-hat protocol, work was built on `sandbox` and promoted to `main` **only
+after** this pass and after every defect above was fixed and the whole package regenerated.
+The promotion commit is `b12fc9d` ("Fix every defect found by the independent adversarial
+verifier"); `sandbox` is retained so the pre-verification state remains inspectable.
+
+Post-fix confirmation, run from a **fresh `git clone`** of the promoted tree:
+
+```
+$ python run_all.py
+  ok  run_experiment.py       147.8s
+  ok  measure_findings.py      46.1s
+  ok  energy_analysis.py        7.1s
+  ok  finalspark_analysis.py    0.1s
+  TOTAL 201.1s
+
+clean-clone learning conditions identical : True
+clean-clone stats identical               : True
+clean-clone chance baseline identical     : True
+clean-clone findings identical            : True
+```
+
+Every deterministic scientific result is byte-identical from a clean clone. The measured
+energy bar differed as expected and as documented (3.07–16.33 mJ on the clone against
+3.03–16.2 mJ on the development machine) — it is the one quantity this package states is
+machine-dependent.
+
+---
+
 *Verification pass run 2026-08-13. Builder: Claude Opus 5. Verifier: a separate Claude Opus 5
-agent with a clean context, no write access to the repository, and instructions to disprove.*
+agent with a clean context, no write access to the repository, and instructions to disprove.
+Fixes made by the builder after the pass have not themselves been re-verified adversarially.*
