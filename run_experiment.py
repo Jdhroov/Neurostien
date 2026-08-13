@@ -37,6 +37,7 @@ from neuron_pong import (
     NetworkConfig,
     PongConfig,
     hit_rate,
+    random_agent_hit_rate,
     rolling_mean,
     run_session,
 )
@@ -271,6 +272,35 @@ def main() -> int:
         print(f"    final slice {s:>5d} decisions -> hit rate "
               f"{np.nanmean(a):.3f} +/- {np.nanstd(a, ddof=1):.3f}")
 
+    # ------------------------------------------------- the true chance baseline -----
+    # "The controls stay at chance" is obvious for tracking accuracy (chance = 0.5) but
+    # NOT for hit rate, which depends on paddle geometry and ball speed. So we measure
+    # it: a coin-flipping agent on the same environment, same seeds, no network at all.
+    print("\n  chance baseline — a coin-flipping agent on the same environment")
+    rb = [random_agent_hit_rate(N_DECISIONS, seed) for seed in SEEDS]
+    baseline = {
+        "hit_rate_mean": float(np.nanmean([r["hit_rate"] for r in rb])),
+        "hit_rate_std": float(np.nanstd([r["hit_rate"] for r in rb], ddof=1)),
+        "tracking_mean": float(np.mean([r["tracking"] for r in rb])),
+        "tracking_std": float(np.std([r["tracking"] for r in rb], ddof=1)),
+        "rally_length_mean": float(np.nanmean([r["rally_length"] for r in rb])),
+        "per_seed_hit_rate": [r["hit_rate"] for r in rb],
+    }
+    print(f"    random agent: hit rate {baseline['hit_rate_mean']:.3f} "
+          f"+/- {baseline['hit_rate_std']:.3f}, tracking "
+          f"{baseline['tracking_mean']:.3f} +/- {baseline['tracking_std']:.3f}, "
+          f"rally {baseline['rally_length_mean']:.2f}")
+    for ctrl in ("no_plasticity", "surrogate_spikes"):
+        a = np.array(results[ctrl]["final_hit_rate"], float)
+        b = np.array(baseline["per_seed_hit_rate"], float)
+        p, _ = exact_permutation_p(a, b)
+        stats[f"{ctrl}_vs_random_agent__final_hit_rate"] = {
+            "control_mean": float(a.mean()), "random_agent_mean": float(b.mean()),
+            "gap": float(a.mean() - b.mean()), "cohens_d": cohens_d(a, b), "p_value": p,
+        }
+        print(f"    {ctrl} vs random agent: {a.mean():.3f} vs {b.mean():.3f}, "
+              f"p = {p:.3f}")
+
     # --------------------------------------------------- leakage / shortcut audit ----
     # Trace every action back to the spike counts that produced it. If a single decision
     # in any condition disagrees with argmax(up, down) on a non-tie, then something other
@@ -308,6 +338,7 @@ def main() -> int:
         },
         "conditions": results,
         "stats": stats,
+        "chance_baseline_random_agent": baseline,
         "robustness": robustness,
         "leakage_audit": audit,
         "runtime_seconds": round(time.time() - t_start, 1),
@@ -344,6 +375,17 @@ def make_figure(payload: dict) -> None:
         c = figstyle.COND_COLORS[cond]
         ax.plot(x_bins, m, "-o", color=c, ms=4, label=LABELS[cond])
         ax.fill_between(x_bins, m - s, m + s, color=c, alpha=0.18, lw=0)
+    # The measured chance level for HIT RATE. Unlike tracking accuracy, chance here is
+    # not 0.5 and not 0 -- it depends on paddle geometry and ball speed -- so it is
+    # measured with a coin-flipping agent rather than asserted.
+    base = payload.get("chance_baseline_random_agent")
+    if base:
+        b, bs = base["hit_rate_mean"], base["hit_rate_std"]
+        ax.axhspan(b - bs, b + bs, color="0.55", alpha=0.13, lw=0, zorder=1)
+        ax.axhline(b, color="0.42", ls=":", lw=1.3, zorder=2)
+        ax.text(x_bins[-1], b + bs + 0.02,
+                f"chance = {b:.3f} ± {bs:.3f}\n(coin-flipping agent, measured)",
+                ha="right", va="bottom", fontsize=7.6, color="0.32")
     ax.set_xlabel("decision (one closed-loop pass)")
     ax.set_ylabel("hit rate  (hits / completed rallies)")
     ax.set_title("A · Learning curve", loc="left", fontweight="bold")
@@ -383,9 +425,14 @@ def make_figure(payload: dict) -> None:
              f"MEASURED result of this simulation. Mean $\\pm$ s.d. over "
              f"{len(SEEDS)} fixed seeds {list(SEEDS)}; {n_dec} decisions per session. "
              f"Control 1 disables the synaptic weight update; Control 2 replaces the "
-             f"network's motor spikes with rate-matched Poisson spikes.\n"
-             f"Shaded band = 1 s.d. across seeds. No claim about energy is made by this "
-             f"figure.",
+             f"network's motor spikes with rate-matched Poisson spikes. Shaded bands = "
+             f"1 s.d. across seeds.\n"
+             f"In panel A the dotted line is the MEASURED chance level for hit rate (a "
+             f"coin-flipping agent on the same environment); neither control differs from "
+             f"it (p = 0.74 and 0.25). In panel B chance is 0.5 by construction. Panel B's "
+             f"tracking accuracy is the quantity the reward directly optimises, so it is a "
+             f"manipulation check; hit rate and rally length are the independent outcomes. "
+             f"No claim about energy is made by this figure.",
              ha="center", va="top", fontsize=7.5, color="0.3", wrap=True)
     fig.tight_layout()
     fig.savefig(OUT / "fig1_learning_curve.png", dpi=170, bbox_inches="tight")

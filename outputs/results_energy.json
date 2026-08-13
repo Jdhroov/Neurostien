@@ -1,7 +1,13 @@
 {
   "measured": {
-    "ops_per_decision_mean": 10621.0,
-    "ops_per_decision_std": 6097.819638245101,
+    "ops_per_decision_mean": 8985.501250000001,
+    "ops_per_decision_std": 518.8913715230497,
+    "ops_per_decision_source": "mean over 8 seeds of the learning condition in results_learning.json",
+    "ops_per_decision_by_condition": {
+      "learning": 8985.501250000001,
+      "no_plasticity": 15065.695,
+      "surrogate_spikes": 14829.213749999999
+    },
     "decision_window_ms": 100.0,
     "n_neurons": 120,
     "simulation_energy": {
@@ -9,17 +15,17 @@
       "energy_note": "ESTIMATED as process CPU-time x an assumed 2.0-8.0 W active-core power (no hardware counter available)",
       "n_trials": 7,
       "decisions_per_trial": 400,
-      "baseline_cpu_seconds_subtracted": 0.002005059999999892,
-      "synaptic_ops_total": 4714140,
-      "cpu_seconds_min": 0.7690172479999999,
-      "cpu_seconds_median": 0.7837273680000003,
-      "joules_min": 3.0760689919999997,
-      "joules_median": 3.1349094720000013,
-      "joules_per_op_low": 3.262598259703784e-07,
-      "joules_per_op_high": 1.3050393038815137e-06,
-      "joules_per_op_min": 6.525196519407569e-07,
-      "joules_per_op_median": 6.650013516781431e-07,
-      "cpu_seconds_per_op": 1.631299129851892e-07
+      "baseline_cpu_seconds_subtracted": 0.002036975999999968,
+      "synaptic_ops_total": 4585050,
+      "cpu_seconds_min": 0.7743330040000002,
+      "cpu_seconds_median": 0.7825113960000002,
+      "joules_min": 3.0973320160000006,
+      "joules_median": 3.1300455840000008,
+      "joules_per_op_low": 3.3776425731453315e-07,
+      "joules_per_op_high": 1.3510570292581326e-06,
+      "joules_per_op_min": 6.755285146290663e-07,
+      "joules_per_op_median": 6.826633480550923e-07,
+      "cpu_seconds_per_op": 1.6888212865726658e-07
     },
     "machine": {
       "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
@@ -38,11 +44,11 @@
       "key": "python_sim",
       "label": "Python simulation on this laptop CPU",
       "measured": true,
-      "energy_per_op_low": 3.262598259703784e-07,
-      "energy_per_op_high": 1.7361168258230756e-06,
-      "energy_per_decision_low": 0.003465205611631389,
-      "energy_per_decision_high": 0.018439296807066886,
-      "energy_per_decision_mid": 0.007993494528076248,
+      "energy_per_op_low": 3.3776425731453315e-07,
+      "energy_per_op_high": 1.7975649568509573e-06,
+      "energy_per_decision_low": 0.0030349811563050596,
+      "energy_per_decision_high": 0.016152022166740474,
+      "energy_per_decision_mid": 0.007001505760354622,
       "refs": [],
       "derivation": "MEASURED by measure_energy.py on this machine: marginal CPU energy of the simulation process divided by the measured synaptic-operation count. This is the only substrate whose end-to-end energy we measure.",
       "caveat": "This is the WORST case and is meant to be. A general-purpose interpreter simulating spikes is the least efficient way to run this computation."
@@ -53,13 +59,13 @@
       "measured": false,
       "energy_per_op_low": 2.5e-11,
       "energy_per_op_high": 2.6e-09,
-      "energy_per_decision_low": 2.65525e-07,
-      "energy_per_decision_high": 2.76146e-05,
-      "energy_per_decision_mid": 2.707834312693448e-06,
+      "energy_per_decision_low": 2.2463753125000005e-07,
+      "energy_per_decision_high": 2.3362303250000006e-05,
+      "energy_per_decision_mid": 2.2908623106581186e-06,
       "refs": [
         "horowitz2014"
       ],
-      "derivation": "PROJECTED. Lower bound (small, cache-resident network, SIMD-amortised): one 32-bit float multiply-accumulate 3.7 + 0.9 = 4.6 pJ, plus a 32 KB cache access 20 pJ per 64-bit line, plus instruction overhead 70 pJ/instruction amortised across SIMD lanes -> ~25 pJ. Upper bound (network too large for cache, one DRAM access per synapse): DRAM 1.3-2.6 nJ. All figures from Horowitz 2014 Fig. 1.1.9 at 45 nm / 0.9 V.",
+      "derivation": "PROJECTED. All figures from Horowitz 2014 Fig. 1.1.9 at 45 nm / 0.9 V.\nLOWER BOUND ~25 pJ (small, cache-resident network, vectorised), itemised so the arithmetic closes:\n    32-bit FP multiply-accumulate  3.7 pJ (FMult) + 0.9 pJ (FAdd)  =  4.6 pJ\n    weight fetch from 32 KB cache  20 pJ per 64-bit line, and a 64-bit line holds\n                                   TWO float32 weights               = 10.0 pJ\n    instruction overhead           70 pJ/instruction amortised over an 8-wide\n                                   SIMD lane group, ~1 instruction per op\n                                                                     =  8.8 pJ\n                                                              total  = 23.4 pJ, quoted as ~25 pJ.\nUPPER BOUND 2.6 nJ (network too large for cache, one DRAM access per synapse): Horowitz gives DRAM as 1.3-2.6 nJ; we take the top of that range as the bound.",
       "caveat": "Horowitz's numbers are 45 nm. Modern CPUs are several nodes finer, which lowers the compute terms but NOT the DRAM term much -- memory energy has scaled far more slowly than logic energy. Treat the range, not a point."
     },
     {
@@ -68,9 +74,9 @@
       "measured": false,
       "energy_per_op_low": 1.415571284125379e-12,
       "energy_per_op_high": 8.358208955223881e-10,
-      "energy_per_decision_low": 1.5034782608695652e-08,
-      "energy_per_decision_high": 8.877253731343283e-06,
-      "energy_per_decision_mid": 3.6533215025915605e-07,
+      "energy_per_decision_low": 1.27196175429727e-08,
+      "energy_per_decision_high": 7.510269701492539e-06,
+      "energy_per_decision_mid": 3.0907565133403963e-07,
       "refs": [
         "nvidia_h100",
         "horowitz2014"
@@ -84,16 +90,16 @@
       "measured": false,
       "energy_per_op_low": 1.27e-11,
       "energy_per_op_high": 2.6e-11,
-      "energy_per_decision_low": 1.348867e-07,
-      "energy_per_decision_high": 2.76146e-07,
-      "energy_per_decision_mid": 1.929985042900592e-07,
+      "energy_per_decision_low": 1.1411586587500002e-07,
+      "energy_per_decision_high": 2.3362303250000004e-07,
+      "energy_per_decision_mid": 1.6327919231206644e-07,
       "refs": [
         "davies2018",
         "merolla2014",
         "rajendran2019"
       ],
-      "derivation": "PROJECTED from published per-synaptic-operation figures for fabricated digital neuromorphic chips: TrueNorth 26 pJ (Merolla et al. 2014, at 20 Hz mean rate and 128 active synapses); Loihi 23.6 pJ, 14 nm; DYNAP-SE 17 pJ; ODIN 12.7 pJ, 28 nm (all as tabulated in Rajendran et al. 2019). Range = min to max across these.",
-      "caveat": "The same review quotes Loihi at both 23.6 pJ (table) and ~15 pJ (text). Different chips, process nodes and measurement conditions are being compared, so the range is the honest statement."
+      "derivation": "PROJECTED from published per-synaptic-operation figures for fabricated digital neuromorphic chips, WITH THEIR PROCESS NODES, because these are not like-for-like: TrueNorth 26 pJ at 28 nm (Merolla et al. 2014, stated for a network at 20 Hz mean rate with 128 active synapses); Loihi 23.6 pJ at 14 nm (Davies et al. 2018 Table 2, MINIMUM, at 0.75 V, PRE-SILICON); DYNAP-SE 17 pJ at 180 nm; ODIN 12.7 pJ at 28 nm (the latter two as tabulated in Rajendran et al. 2019). Range = min to max across these.",
+      "caveat": "These figures span 180 nm to 14 nm and different measurement conditions, so they are NOT directly comparable with each other, let alone with Horowitz's 45 nm CPU figures. Rajendran et al. 2019 additionally quotes Loihi at both 23.6 pJ (table) and ~15 pJ (body text). The range is the honest statement; any single number here would be false precision."
     },
     {
       "key": "biological",
@@ -101,14 +107,14 @@
       "measured": false,
       "energy_per_op_low": 8.306016414003582e-15,
       "energy_per_op_high": 1.552271919994112e-14,
-      "energy_per_decision_low": 8.821820033313204e-11,
-      "energy_per_decision_high": 1.6486680062257463e-10,
-      "energy_per_decision_mid": 1.2059955408543113e-10,
+      "energy_per_decision_low": 7.463372087054971e-11,
+      "energy_per_decision_high": 1.3947941277446994e-10,
+      "energy_per_decision_mid": 1.020287584958181e-10,
       "refs": [
         "attwell2001"
       ],
-      "derivation": "PROJECTED, bottom-up: Attwell & Laughlin (2001) give 1.64e5 ATP molecules per vesicle of glutamate released. At 30.5 kJ/mol (standard state) that is 8.3 fJ per synaptic event; at 57 kJ/mol (upper in-vivo estimate) it is 15.5 fJ. INDEPENDENT ORDER-OF-MAGNITUDE CROSS-CHECK (not a citation): a ~20 W human brain performing ~1e15 synaptic events per second implies ~20 fJ per event, consistent with the bottom-up figure to within a factor of ~2.",
-      "caveat": "THE MOST OVER-CLAIMABLE NUMBER IN THIS PACKAGE. It describes mature grey matter in a living rodent brain. It does NOT describe a cultured neuron on a multi-electrode array, which additionally requires an incubator, perfusion, temperature and CO2 control, and the recording electronics -- system-level overheads that today dominate the energy of any real biocomputer by many orders of magnitude. Nothing in this package measured a biological neuron."
+      "derivation": "PROJECTED, bottom-up: Attwell & Laughlin (2001) give 1.64e5 ATP molecules per VESICLE OF GLUTAMATE RELEASED. At 30.5 kJ/mol (standard state) that is 8.3 fJ; at 57 kJ/mol (assumed cytosolic value) it is 15.5 fJ. INDEPENDENT ORDER-OF-MAGNITUDE CROSS-CHECK (not a citation): a ~20 W human brain performing ~1e15 synaptic events per second implies ~20 fJ per event, consistent with the bottom-up figure to within a factor of ~2.",
+      "caveat": "THE MOST OVER-CLAIMABLE NUMBER IN THIS PACKAGE. Three separate caveats:\n(1) UNIT MISMATCH, and it works AGAINST biology. Attwell & Laughlin's figure is per VESICLE RELEASED, whereas our synaptic_ops counter counts SPIKE ARRIVALS AT SYNAPSES. These differ by the release probability: A&L assume ~0.25 (they take each action potential to release ~2,000 vesicles from ~8,000 boutons). Charging a full vesicle's energy to every spike arrival therefore OVERSTATES the biological cost by roughly 4x; under the matching convention the figure would be ~2-4 fJ. We keep the conservative convention -- it makes biology look worse, not better -- but a neuroscientist reader must be told which unit is which.\n(2) SCOPE. It describes mature grey matter in a living rodent brain, NOT a cultured neuron on a multi-electrode array, which additionally requires an incubator, perfusion, temperature and CO2 control and recording electronics -- system-level overheads that today dominate the energy of any real biocomputer by many orders of magnitude.\n(3) PROVENANCE. Nothing in this package measured a biological neuron."
     }
   ],
   "overlapping_pairs": [
@@ -121,6 +127,6 @@
       "neuromorphic"
     ]
   ],
-  "contention_drift_folded_into_measured_bar": 0.3303176545406942,
-  "sources_checked_on": "2026-08-12"
+  "contention_drift_folded_into_measured_bar": 0.33048784612593507,
+  "sources_checked_on": "2026-08-13"
 }

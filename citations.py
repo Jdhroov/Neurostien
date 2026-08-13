@@ -15,8 +15,20 @@ build (2026-08-12/13) -- not recalled. `verified_quote` holds text read directly
 source document. Where a figure is DERIVED by us from source numbers rather than stated
 outright, `derivation` shows the arithmetic so a reader can redo it.
 
-Two corrections were made to the figures supplied in the mission brief; both are recorded
-in VERIFICATION.md:
+CORRECTIONS MADE AFTER THE INDEPENDENT ADVERSARIAL VERIFIER PASS (see VERIFICATION.md).
+These are listed first, and deliberately not buried, because this file's whole purpose is
+citation integrity and it failed twice:
+  A. A FABRICATED REFERENCE. The response-to-DishBrain paper was attributed to "Bakermans,
+     Muller & Behrens, Neuron 111(7), 1030-1031". The title and DOI are real; the AUTHORS
+     AND PAGES WERE INVENTED -- written from memory instead of checked. The real record is
+     Balci et al., 30 authors, Neuron 111(5), 604-605. Corrected against Crossref, and the
+     failure is logged in the entry itself rather than silently erased.
+  B. A FALSE STATEMENT ABOUT SOURCING. This file claimed the Loihi figure had to be routed
+     through a secondary review because "we could not open the IEEE Micro text directly".
+     Davies et al. 2018 Table 2 states it outright (23.6 pJ, min, 0.75 V, pre-silicon), and
+     routing through the review had silently imported a gloss that is not in Davies.
+
+Two further corrections were made to figures supplied in the mission brief:
   1. The brief cites "DRAM read ~2.6 nJ". Horowitz's Figure 1.1.9 gives DRAM as
      "1.3-2.6nJ", so 2.6 nJ is the TOP of the source's range, not a point value. We use
      the full range. (The widely-circulated "640 pJ DRAM read" is NOT in Horowitz 2014;
@@ -32,14 +44,23 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Optional
 
-CHECKED_ON = "2026-08-12"
+CHECKED_ON = "2026-08-13"   # re-checked after the independent verifier pass
 
-#: Free energy of ATP hydrolysis. The standard-state value is ~30.5 kJ/mol; the value
-#: under cellular conditions is higher, commonly quoted in the 50-60 kJ/mol range. We
-#: carry BOTH endpoints rather than picking one, because the biological energy estimate
-#: is directly proportional to this choice and hiding it would be false precision.
-ATP_KJ_PER_MOL_LOW = 30.5    # standard state, Delta-G-naught'
-ATP_KJ_PER_MOL_HIGH = 57.0   # upper end of commonly quoted in-vivo values
+#: Free energy of ATP hydrolysis. The biological energy estimate is DIRECTLY PROPORTIONAL
+#: to this choice, so both endpoints are carried rather than one being picked.
+#:
+#:   LOW  = 30.5 kJ/mol, the standard-state value (Delta-G-naught'), textbook standard.
+#:   HIGH = 57 kJ/mol, a representative value for cytosolic conditions. This is an
+#:          ASSUMPTION, not a figure read from any source cited in this package. The
+#:          in-vivo free energy of ATP hydrolysis is usually quoted somewhere in
+#:          50-65 kJ/mol depending on the assumed ATP/ADP/Pi ratios and Mg2+; 57 sits
+#:          mid-range rather than at the top. Choosing the true upper end would make the
+#:          biological figure LARGER (i.e. less favourable to biology), so this choice is
+#:          not self-serving, but it is an assumption and is labelled as one.
+ATP_KJ_PER_MOL_LOW = 30.5
+ATP_KJ_PER_MOL_HIGH = 57.0
+ATP_KJ_PER_MOL_NOTE = ("30.5 kJ/mol is standard state; 57 kJ/mol is a stated ASSUMPTION for "
+                       "cytosolic conditions, not a value cited from a source in this package")
 AVOGADRO = 6.02214076e23
 
 
@@ -72,18 +93,30 @@ REFERENCES: dict[str, Reference] = {
                         "of real-time gameplay not observed in control conditions.\""),
         note=("Source of the closed-loop paradigm this package reproduces in simulation, and "
               "of the predictable-vs-unpredictable stimulation feedback. NOTE: the paper's "
-              "'sentience' framing was publicly contested -- see 'bakermans2023'. This "
+              "'sentience' framing was publicly contested -- see 'balci2023'. This "
               "package cites Kagan et al. for the METHOD (embodiment + free-energy feedback), "
               "and makes no claim about sentience of any kind."),
     ),
-    "bakermans2023": Reference(
-        key="bakermans2023",
-        citation=("Bakermans, J., Muller, T.H., Behrens, T.E.J. (2023). A response to claims "
-                  "of emergent intelligence and sentience in a dish. Neuron 111(7), 1030-1031."),
+    "balci2023": Reference(
+        key="balci2023",
+        citation=("Balci, F., Ben Hamed, S., Boraud, T., Bouret, S., Brochier, T., Brun, C., "
+                  "Cohen, J.Y., Coutureau, E., et al. (2023). A response to claims of emergent "
+                  "intelligence and sentience in a dish. Neuron 111(5), 604-605. "
+                  "[30 authors; abbreviated here]"),
         doi="10.1016/j.neuron.2023.02.009",
         url="https://www.cell.com/neuron/fulltext/S0896-6273(23)00113-7",
-        note=("Cited deliberately. A package asking for neuron time should show it knows the "
-              "criticism of the work it builds on, not just the headline."),
+        verified_quote=("Author list, journal, volume, issue and pages confirmed against the "
+                        "Crossref record for doi:10.1016/j.neuron.2023.02.009 on 2026-08-13: "
+                        "Neuron 111(5), 604-605, March 2023, 30 authors, first author Balci F."),
+        note=("Cited deliberately: a package asking for neuron time should show it knows the "
+              "criticism of the work it builds on, not just the headline.\n"
+              "CORRECTION LOG -- an earlier draft of this file attributed this same title and "
+              "DOI to 'Bakermans, J., Muller, T.H., Behrens, T.E.J., Neuron 111(7), 1030-1031'. "
+              "That attribution was FABRICATED: it was written from memory rather than checked, "
+              "and the authors and pages were both wrong. It was caught by the independent "
+              "verifier (VERIFICATION.md, defect 1) and corrected against Crossref. Recorded "
+              "here rather than quietly fixed, because a file whose purpose is citation "
+              "integrity should show its own failure."),
     ),
     "budzinski2018": Reference(
         key="budzinski2018",
@@ -161,11 +194,20 @@ REFERENCES: dict[str, Reference] = {
                   "neuromorphic manycore processor with on-chip learning. IEEE Micro 38(1), "
                   "82-99."),
         doi="10.1109/MM.2018.112130359",
-        note=("Intel Loihi, 14 nm. We could not open the IEEE Micro text directly, so the "
-              "per-operation figure used here is taken from the peer-reviewed review "
-              "'rajendran2019', which quotes Loihi at 23.6 pJ/synaptic operation in its "
-              "comparison table and ~15 pJ in its body text. Recorded honestly as a range "
-              "attributed through that review rather than as a direct reading of Davies et al."),
+        verified_quote=("Table 2, under the heading \"Loihi PRE-SILICON performance and energy "
+                        "measurements\": \"Energy per synaptic spike op (min) - 23.6 pJ\", at "
+                        "0.75 V. Note the two qualifiers that are usually dropped when this "
+                        "figure is quoted: it is a MINIMUM, and it is PRE-SILICON."),
+        note=("Intel Loihi, 14 nm; record confirmed against Crossref (IEEE Micro 38(1), 82-99, "
+              "2018, 23 authors).\n"
+              "CORRECTION LOG -- an earlier draft of this file claimed 'We could not open the "
+              "IEEE Micro text directly' and routed the figure through the rajendran2019 "
+              "review. That was wrong on two counts: the figure IS stated directly in Davies "
+              "Table 2, and routing through the review silently imported its gloss 'at nominal "
+              "operating conditions', which does not appear in Davies and is not the same as "
+              "'min, at 0.75 V, pre-silicon'. Caught by the independent verifier "
+              "(VERIFICATION.md, defect 8). The neuromorphic range is unchanged, because it "
+              "spans several chips and 23.6 pJ was already inside it."),
     ),
     "merolla2014": Reference(
         key="merolla2014",
@@ -310,12 +352,19 @@ SUBSTRATES: tuple[Substrate, ...] = (
         measured=False,
         refs=("horowitz2014",),
         derivation=(
-            "PROJECTED. Lower bound (small, cache-resident network, SIMD-amortised): one "
-            "32-bit float multiply-accumulate 3.7 + 0.9 = 4.6 pJ, plus a 32 KB cache access "
-            "20 pJ per 64-bit line, plus instruction overhead 70 pJ/instruction amortised "
-            "across SIMD lanes -> ~25 pJ. Upper bound (network too large for cache, one DRAM "
-            "access per synapse): DRAM 1.3-2.6 nJ. All figures from Horowitz 2014 Fig. 1.1.9 "
-            "at 45 nm / 0.9 V."),
+            "PROJECTED. All figures from Horowitz 2014 Fig. 1.1.9 at 45 nm / 0.9 V.\n"
+            "LOWER BOUND ~25 pJ (small, cache-resident network, vectorised), itemised so the "
+            "arithmetic closes:\n"
+            "    32-bit FP multiply-accumulate  3.7 pJ (FMult) + 0.9 pJ (FAdd)  =  4.6 pJ\n"
+            "    weight fetch from 32 KB cache  20 pJ per 64-bit line, and a 64-bit line holds\n"
+            "                                   TWO float32 weights               = 10.0 pJ\n"
+            "    instruction overhead           70 pJ/instruction amortised over an 8-wide\n"
+            "                                   SIMD lane group, ~1 instruction per op\n"
+            "                                                                     =  8.8 pJ\n"
+            "                                                              total  = 23.4 pJ, "
+            "quoted as ~25 pJ.\n"
+            "UPPER BOUND 2.6 nJ (network too large for cache, one DRAM access per synapse): "
+            "Horowitz gives DRAM as 1.3-2.6 nJ; we take the top of that range as the bound."),
         caveat=("Horowitz's numbers are 45 nm. Modern CPUs are several nodes finer, which "
                 "lowers the compute terms but NOT the DRAM term much -- memory energy has "
                 "scaled far more slowly than logic energy. Treat the range, not a point."),
@@ -347,12 +396,17 @@ SUBSTRATES: tuple[Substrate, ...] = (
         refs=("davies2018", "merolla2014", "rajendran2019"),
         derivation=(
             "PROJECTED from published per-synaptic-operation figures for fabricated digital "
-            "neuromorphic chips: TrueNorth 26 pJ (Merolla et al. 2014, at 20 Hz mean rate and "
-            "128 active synapses); Loihi 23.6 pJ, 14 nm; DYNAP-SE 17 pJ; ODIN 12.7 pJ, 28 nm "
-            "(all as tabulated in Rajendran et al. 2019). Range = min to max across these."),
-        caveat=("The same review quotes Loihi at both 23.6 pJ (table) and ~15 pJ (text). "
-                "Different chips, process nodes and measurement conditions are being compared, "
-                "so the range is the honest statement."),
+            "neuromorphic chips, WITH THEIR PROCESS NODES, because these are not "
+            "like-for-like: TrueNorth 26 pJ at 28 nm (Merolla et al. 2014, stated for a "
+            "network at 20 Hz mean rate with 128 active synapses); Loihi 23.6 pJ at 14 nm "
+            "(Davies et al. 2018 Table 2, MINIMUM, at 0.75 V, PRE-SILICON); DYNAP-SE 17 pJ "
+            "at 180 nm; ODIN 12.7 pJ at 28 nm (the latter two as tabulated in Rajendran et "
+            "al. 2019). Range = min to max across these."),
+        caveat=("These figures span 180 nm to 14 nm and different measurement conditions, so "
+                "they are NOT directly comparable with each other, let alone with Horowitz's "
+                "45 nm CPU figures. Rajendran et al. 2019 additionally quotes Loihi at both "
+                "23.6 pJ (table) and ~15 pJ (body text). The range is the honest statement; "
+                "any single number here would be false precision."),
     ),
     Substrate(
         key="biological",
@@ -363,17 +417,27 @@ SUBSTRATES: tuple[Substrate, ...] = (
         refs=("attwell2001",),
         derivation=(
             "PROJECTED, bottom-up: Attwell & Laughlin (2001) give 1.64e5 ATP molecules per "
-            "vesicle of glutamate released. At 30.5 kJ/mol (standard state) that is 8.3 fJ per "
-            "synaptic event; at 57 kJ/mol (upper in-vivo estimate) it is 15.5 fJ. "
+            "VESICLE OF GLUTAMATE RELEASED. At 30.5 kJ/mol (standard state) that is 8.3 fJ; at "
+            "57 kJ/mol (assumed cytosolic value) it is 15.5 fJ. "
             "INDEPENDENT ORDER-OF-MAGNITUDE CROSS-CHECK (not a citation): a ~20 W human brain "
             "performing ~1e15 synaptic events per second implies ~20 fJ per event, consistent "
             "with the bottom-up figure to within a factor of ~2."),
-        caveat=("THE MOST OVER-CLAIMABLE NUMBER IN THIS PACKAGE. It describes mature grey "
-                "matter in a living rodent brain. It does NOT describe a cultured neuron on a "
-                "multi-electrode array, which additionally requires an incubator, perfusion, "
-                "temperature and CO2 control, and the recording electronics -- system-level "
-                "overheads that today dominate the energy of any real biocomputer by many "
-                "orders of magnitude. Nothing in this package measured a biological neuron."),
+        caveat=(
+            "THE MOST OVER-CLAIMABLE NUMBER IN THIS PACKAGE. Three separate caveats:\n"
+            "(1) UNIT MISMATCH, and it works AGAINST biology. Attwell & Laughlin's figure is "
+            "per VESICLE RELEASED, whereas our synaptic_ops counter counts SPIKE ARRIVALS AT "
+            "SYNAPSES. These differ by the release probability: A&L assume ~0.25 (they take "
+            "each action potential to release ~2,000 vesicles from ~8,000 boutons). Charging a "
+            "full vesicle's energy to every spike arrival therefore OVERSTATES the biological "
+            "cost by roughly 4x; under the matching convention the figure would be ~2-4 fJ. We "
+            "keep the conservative convention -- it makes biology look worse, not better -- but "
+            "a neuroscientist reader must be told which unit is which.\n"
+            "(2) SCOPE. It describes mature grey matter in a living rodent brain, NOT a "
+            "cultured neuron on a multi-electrode array, which additionally requires an "
+            "incubator, perfusion, temperature and CO2 control and recording electronics -- "
+            "system-level overheads that today dominate the energy of any real biocomputer by "
+            "many orders of magnitude.\n"
+            "(3) PROVENANCE. Nothing in this package measured a biological neuron."),
     ),
 )
 

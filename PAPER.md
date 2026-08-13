@@ -1,4 +1,4 @@
-# Closed-loop learning in a simulated spiking network, with a cited five-substrate energy analysis and validation of the analysis pipeline on real neuronal recordings
+# Closed-loop learning in a simulated spiking network, with a cited five-substrate energy analysis
 
 **Dhroov Joshi, Eesha Joshi**
 
@@ -17,17 +17,20 @@ CPU, and subject it to the ablation controls that determine whether the network 
 than the encoder and decoder — is what learns. A 120-neuron network of Poisson sensory
 units projecting through plastic synapses onto leaky integrate-and-fire motor neurons
 learns Pong via reward-modulated Hebbian plasticity with homeostatic normalisation, driven
-by predictable-versus-unpredictable feedback stimulation. Across 8 fixed seeds the hit rate
-rises from 0.125 ± 0.119 to 0.820 ± 0.073 and mean rally length from 0.47 to 4.02 ± 1.09,
-while two controls — plasticity disabled, and the motor spikes replaced by a rate-matched
-Poisson surrogate — remain at chance throughout (0.073 ± 0.038 and 0.135 ± 0.045; Cohen's
-*d* = 12.9 and 11.4). Population synchrony rises (χ 0.305 → 0.469) with firing rate
+by predictable-versus-unpredictable feedback stimulation of matched mean amplitude. Across 8
+fixed seeds the hit rate rises from 0.107 ± 0.101 to 0.835 ± 0.049 and mean rally length
+from 0.32 ± 0.25 to 4.83 ± 1.69, while two controls — plasticity disabled, and the motor
+spikes replaced by a rate-matched Poisson surrogate — remain at a *measured* chance level
+throughout (0.118 ± 0.036 and 0.095 ± 0.058 against a coin-flipping agent's 0.124 ± 0.033;
+Cohen's *d* = 16.7 and 13.8). Population synchrony rises (χ 0.305 → 0.444) with firing rate
 unchanged, indicating a structural rather than an amplitude change. We separately measure
-the workload (10,621 ± 6,098 synaptic operations per decision) and price it on five
-substrates using per-operation figures read from primary sources, spanning 7.8 orders of
-magnitude. We state explicitly that four of the five substrate figures are projections and
-that the simulation itself is the *least* efficient of the five; the biological figure
-remains an estimate until real neuron access makes it a measurement.
+the workload (8,986 ± 519 synaptic operations per decision) and price it on five substrates
+using per-operation figures read from primary sources, spanning 7.8 orders of magnitude. We
+state explicitly that four of the five substrate figures are projections and that the
+simulation itself is the *least* efficient of the five; the biological figure remains an
+estimate until real neuron access makes it a measurement. An analysis module for real
+multi-electrode recordings is implemented and self-tested but has **not** been run on real
+data, which we state as an unmet objective rather than a result.
 
 **Keywords:** spiking neural networks; closed-loop learning; reward-modulated plasticity;
 free-energy principle; biological computing; neuromorphic energy; local field potential;
@@ -38,10 +41,11 @@ population synchrony
 ## Highlights
 
 - A simulated spiking network learns Pong in a closed sensorimotor loop; hit rate
-  0.125 ± 0.119 → 0.820 ± 0.073 over 8 fixed seeds.
-- Two ablation controls — plasticity off, and rate-matched surrogate spikes — remain at
-  chance for the whole session, establishing that the network's spikes carry the behaviour.
-- Learning-related synchrony increases (χ 0.305 → 0.469) with no change in firing rate,
+  0.107 ± 0.101 → 0.835 ± 0.049 over 8 fixed seeds.
+- Two ablation controls — plasticity off, and rate-matched surrogate spikes — remain
+  statistically indistinguishable from a coin-flipping agent for the whole session,
+  establishing that the network's spikes carry the behaviour.
+- Learning-related synchrony increases (χ 0.305 → 0.444) with no change in firing rate,
   so the effect is structural, not a rate artefact.
 - A five-substrate energy comparison built from primary sources spans 7.8 orders of
   magnitude; the ordering of CPU, GPU and neuromorphic is reported as **unresolved**
@@ -82,9 +86,11 @@ paper does three things that are complementary rather than novel:
 2. It adds a **five-substrate energy analysis** in which the workload is measured by us and
    every per-operation energy is read from a primary source, with ranges rather than point
    values, and with the ordering claim weakened wherever the sources do not support it.
-3. It **validates the analysis tools on real neuronal recordings** from the FinalSpark
-   Neuroplatform [12], establishing that the measures we would report from a live experiment
-   already run on real multi-electrode signals.
+3. It **implements and self-tests an analysis module for real multi-electrode recordings**
+   from the FinalSpark Neuroplatform [12], so that the measures reported here can be applied
+   unchanged to real signals. We have **not** obtained that dataset, and the module has
+   therefore **not** been run on real recordings; we report this as an unmet objective in
+   §5, not as a result.
 
 We make no claim of novelty in the paradigm, and no claim whatsoever about sentience.
 
@@ -159,17 +165,21 @@ environment. **No other quantity influences the action.**
 ### 2.5 · Feedback stimulation
 
 The verdict on the previous move is delivered as stimulation during the current window,
-implementing the predictable/unpredictable contrast of [1] under the free-energy framing [4]:
+implementing the predictable/unpredictable contrast of [1] under the free-energy framing [4].
+The two conditions deliver the **same mean drive** and differ only in predictability, and
+this equality is enforced by construction rather than asserted:
 
-- **calm** (good outcome): a fixed 20 ms-period square-wave current of 2.0 mV at 25 % duty
-  to all motor neurons, plus a constant +3 Hz to all sensory rates. Deterministic, therefore
-  predictable.
-- **chaotic** (bad outcome): a current of the **same mean** (2.0 mV) but s.d. 6.0 mV drawn
-  independently per neuron per timestep, plus a per-neuron sensory rate jitter of mean 3 Hz
-  and s.d. 12 Hz. Same mean energy, far higher entropy.
+- **calm** (good outcome): a fixed 20 ms-period square wave at 25 % duty whose amplitude is
+  derived as mean ÷ duty (8.0 mV amplitude → 2.0 mV time-average) delivered to all motor
+  neurons, plus a constant +3.0 Hz to all sensory rates. Deterministic, therefore predictable.
+- **chaotic** (bad outcome): a current of mean 2.0 mV and s.d. 6.0 mV drawn independently per
+  neuron per timestep, plus a per-neuron extra sensory rate drawn from a **Gamma**
+  distribution with mean 3.0 Hz and s.d. 12.0 Hz. Gamma is used rather than a rectified
+  Normal because it is non-negative by construction, so clipping cannot inflate its mean.
 
-Both are non-lateralised — identical in distribution across the two motor populations — so
-neither can carry directional information.
+Verified numerically by `NetworkConfig.feedback_mean_check()`: calm 2.000 mV / 3.000 Hz
+versus chaotic 2.001 mV / 3.022 Hz. Both are non-lateralised — identical in distribution
+across the two motor populations — so neither can carry directional information.
 
 ### 2.6 · Reward-modulated plasticity
 
@@ -210,7 +220,13 @@ should be near zero in the controls if no information reaches the decoder by ano
 
 - **Hit rate**: hits / completed rallies. A per-rally rate, so it cannot be inflated by rally
   length. **Tracking accuracy**: the per-decision fraction of moves toward the ball, a denser
-  readout with chance at 0.5.
+  readout with chance at 0.5. Note that tracking accuracy is *precisely the quantity the
+  per-decision reward optimises*, so it is a **manipulation check** confirming the teaching
+  signal reached the network, not an independent outcome; hit rate and rally length are the
+  independent outcomes.
+- **Chance baseline.** Chance for tracking accuracy is 0.5 by construction, but chance for
+  hit rate depends on the paddle geometry and ball speed, so it is *measured* with a
+  coin-flipping agent on the same environment and seeds rather than assumed.
 - **LFP**: the network mean field *V*(*t*) = ⟨*v*<sub>i</sub>(*t*)⟩ over the motor population.
   Both Budzinski et al. [3] and Golomb, Wang and Rinzel [5] treat the population-averaged
   voltage as the analogue of an experimentally recorded local field potential.
@@ -239,8 +255,12 @@ Energy per task is the product of two factors from different sources:
 
 **Operations per decision** is *measured* in the running simulation, event-driven: each
 sensory spike is delivered to all 60 motor targets, and each motor spike to the 30 neurons
-of the opposite population. This count is a property of the task and network and is
-substrate-independent.
+of the opposite population. Any substrate executing this workload performs this many
+synaptic events, so the count carries across substrates unchanged. It is **not**, however, a
+constant of the task: a trained paddle stays near the ball, so |*e*| and hence sensory drive
+fall, and the count differs by ~1.7× between the learning condition (8,986 ± 519) and the
+ablation controls (15,066 and 14,829). The comparison prices the learning condition and
+reports the spread.
 
 **Energy per operation** is taken from published sources for four of the five substrates and
 is never measured by us (Table 2). For the Python simulation only, energy is measured
@@ -257,19 +277,26 @@ affinity pinning is likewise unavailable on macOS.
 
 ### 2.10 · Real-data module
 
-`finalspark_analysis.py` applies the same LFP, χ and Kuramoto implementations to real
-multi-electrode recordings from the FinalSpark Neuroplatform [12], whose archive is
+`finalspark_analysis.py` is written to apply the same LFP, χ and Kuramoto implementations to
+real multi-electrode recordings from the FinalSpark Neuroplatform [12], whose archive is
 available free for research use. Spikes are detected by threshold crossing at 4.5 robust
 standard deviations (median absolute deviation / 0.6745) below baseline, after a
-sliding-window high-pass. **These recordings are spontaneous or other-task neuronal
-activity; they are not neurons playing Pong**, and no task-performance claim is made from
-them. The module skips cleanly when the dataset is absent.
+sliding-window high-pass.
+
+**We have not obtained that dataset, and this module has therefore never been run on real
+recordings.** It has been exercised end-to-end only on clearly-labelled synthetic input,
+which writes no figure and no result file. The module skips cleanly with exit status 0 when
+the dataset is absent. Should the data be obtained, the constraint that governs its use is
+that **those recordings are spontaneous or other-task neuronal activity; they are not
+neurons playing Pong**, and no task-performance claim could be made from them.
 
 ### 2.11 · Reproducibility
 
 Core simulation and figures depend only on `numpy` and `matplotlib`. All scientific outputs
-are fully determined by the fixed seeds and reproduce bit-exactly across runs and machines;
-this was verified directly. The measured energy is machine- and load-dependent, is reported
+are fully determined by the fixed seeds and reproduced bit-exactly across repeated runs on
+the development machine, and were reproduced key-by-key from a clean copy by an independent
+verifier. Cross-machine identity follows from fixed seeds and IEEE-754 arithmetic but has
+been tested on one machine only. The measured energy is machine- and load-dependent, is reported
 with trial statistics, and never feeds back into the deterministic figures. `python
 run_all.py` regenerates every figure and number in this paper in ≈ 3.5 minutes.
 
@@ -281,86 +308,100 @@ run_all.py` regenerates every figure and number in this paper in ≈ 3.5 minutes
 
 **Figure 1** (`outputs/fig1_learning_curve.png`).
 
-**Table 1 — learning and controls, mean ± s.d. over 8 seeds, 3,000 decisions per session.**
+**Table 1 — learning, controls and the measured chance baseline. Mean ± s.d. over 8 seeds,
+3,000 decisions per session.**
 
 | Condition | Hit rate, first 150 | Hit rate, final 1,000 | Tracking, final 1,000 | Rally length |
 | --- | --- | --- | --- | --- |
-| Learning | 0.125 ± 0.119 | **0.820 ± 0.073** | **0.874 ± 0.011** | **4.02 ± 1.09** |
-| Control 1 (plasticity off) | 0.071 ± 0.076 | 0.073 ± 0.038 | 0.501 ± 0.018 | 0.08 ± 0.05 |
-| Control 2 (surrogate spikes) | 0.107 ± 0.101 | 0.135 ± 0.045 | 0.494 ± 0.022 | 0.16 ± 0.06 |
+| Learning | 0.107 ± 0.101 | **0.835 ± 0.049** | **0.880 ± 0.011** | **4.83 ± 1.69** |
+| Control 1 (plasticity off) | 0.089 ± 0.106 | 0.118 ± 0.036 | 0.502 ± 0.017 | 0.13 ± 0.05 |
+| Control 2 (surrogate spikes) | 0.054 ± 0.074 | 0.095 ± 0.058 | 0.491 ± 0.021 | 0.11 ± 0.08 |
+| *Chance (coin-flipping agent)* | — | *0.124 ± 0.033* | *0.501 ± 0.014* | *0.14* |
 
-Learning versus Control 1: hit-rate gap +0.748, *d* = 12.9; tracking gap +0.373, *d* = 25.0.
-Learning versus Control 2: hit-rate gap +0.685, *d* = 11.4; tracking gap +0.380, *d* = 22.3.
+Learning versus Control 1: hit-rate gap +0.718, *d* = 16.7; tracking gap +0.378, *d* = 26.0.
+Learning versus Control 2: hit-rate gap +0.740, *d* = 13.8; tracking gap +0.389, *d* = 23.2.
 All four comparisons return *p* = 1.55 × 10⁻⁴, the exact test's attainable minimum at this
 sample size; we report it as such rather than as an unbounded inequality.
 
-The untrained network begins near chance (first 150 decisions, 0.125 ± 0.119, against a
-control level of 0.071 ± 0.076), and tracking accuracy in both controls remains
-indistinguishable from 0.5 across the entire session.
+**"At chance" is measured, not asserted.** Neither control differs from the coin-flipping
+agent (Control 1, *p* = 0.74; Control 2, *p* = 0.25). Within the learning condition, mean
+rally length rises from 0.32 ± 0.25 to 4.83 ± 1.69.
 
 **Robustness.** The reported effect is computed on raw, unsmoothed per-decision data between
 fixed slices; smoothing is used only for display. The naive→trained tracking gap is
-0.204 ± 0.023 with no smoothing and 0.224, 0.244, 0.269 and 0.277 at rolling windows of 50,
-100, 200 and 500. The trained hit rate is 0.817 ± 0.164, 0.825 ± 0.102, 0.820 ± 0.073 and
-0.817 ± 0.059 over final slices of 250, 500, 1,000 and 1,500 decisions. The effect is not an
-artefact of either choice.
+0.225 ± 0.023 with no smoothing and 0.243, 0.259, 0.283 and 0.289 at rolling windows of 50,
+100, 200 and 500. The trained hit rate is 0.885 ± 0.082, 0.875 ± 0.069, 0.835 ± 0.049 and
+0.835 ± 0.055 over final slices of 250, 500, 1,000 and 1,500 decisions. The effect is not an
+artefact of either choice. An independent verifier additionally replicated the result on 16
+seeds not reported here (100–115): learning 0.805 ± 0.061, Control 1 0.124 ± 0.041, Control 2
+0.109 ± 0.031.
 
-**Leakage.** Across all three conditions, **0 of 24,000 actions** disagreed with the argmax
-of the motor spike counts. The correlation between sign(*e*) and the motor spike margin was
-+0.592 in the learning condition and −0.007 and −0.004 in Controls 1 and 2 respectively:
-information reaches the paddle through the network's spikes, and only after learning.
+**Leakage.** Across all three conditions, **0 of 24,000 actions per condition** (72,000
+total) disagreed with the argmax of the motor spike counts. The correlation between
+sign(*e*) and the motor spike margin was +0.622 in the learning condition and −0.003 and
++0.005 in Controls 1 and 2 respectively: information reaches the paddle through the
+network's spikes, and only after learning. Four independently constructed exploits — a blind
+encoder, a shuffled sensory mapping, a feedback-only agent, and win-stay/lose-shift — all
+returned tracking accuracy of 0.502–0.505 (see `VERIFICATION.md`).
 
 **An instructive detail.** In Control 2 the weights still become selective
-(0.213 ± 0.028) while behaviour remains at chance, because the reward correlates with the
+(0.203 ± 0.026) while behaviour remains at chance, because the reward correlates with the
 random action and the Hebbian rule finds that structure — but those weights never touch the
 decision, which reads surrogate spikes. Behaviour is therefore carried by the spikes, not by
 the weight matrix in isolation.
 
 ### 3.2 · Activity structure changes, activity level does not
 
-**Figure 2** (`outputs/fig2_findings.png`). Naive and trained networks were probed with an
-identical stimulus (|*e*| = 0.25, no feedback), so differences are attributable to the
-learned weights and not to different input.
+**Figure 2** (`outputs/fig2_findings.png`). Naive and trained networks were probed with the
+same stimulus parameters (|*e*| = 0.25, no feedback stimulation), so differences are
+attributable to the learned weights rather than to different input drive.
 
 | Measure | Naive | Trained |
 | --- | --- | --- |
-| Golomb–Rinzel χ | 0.305 ± 0.012 | 0.469 ± 0.005 |
-| Kuramoto *R* | 0.555 ± 0.012 | 0.638 ± 0.014 |
-| Mean motor firing rate | 28.7 ± 0.9 Hz | 29.5 ± 0.9 Hz |
-| Weight selectivity | 0.000 ± 0.000 | 0.367 ± 0.028 |
+| Golomb–Rinzel χ | 0.305 ± 0.012 | 0.444 ± 0.016 |
+| Kuramoto *R* | 0.555 ± 0.012 | 0.641 ± 0.013 |
+| Mean motor firing rate | 28.68 ± 0.86 Hz | 28.35 ± 0.38 Hz |
+| Weight selectivity | 0.000 ± 0.000 | 0.292 ± 0.021 |
 
-Synchrony rises on both measures while the firing rate is essentially unchanged. The learned
-change is therefore in the temporal structure of population activity, not its magnitude. The
-naive χ of 0.305 already exceeds the 0.129 independent-neuron floor, as expected for a
-network with shared input and lateral inhibition.
+Synchrony rises on both measures while the firing rate does not (if anything it falls very
+slightly). The learned change is therefore in the temporal structure of population activity,
+not its magnitude. The naive χ of 0.305 already exceeds the 0.129 independent-neuron floor,
+as expected for a network with shared input and lateral inhibition.
 
 ### 3.3 · Energy per decision across five substrates
 
 **Figure 3** (`outputs/fig3_energy_comparison.png`). Measured workload:
-**10,621 ± 6,098 synaptic operations per decision**; the spread is genuine, since sensory
-drive scales with |*e*|.
+**8,986 ± 519 synaptic operations per decision** in the learning condition.
 
 **Table 2 — per-operation energies and the resulting energy per decision.**
 
 | Substrate | Energy / synaptic op | Energy / decision | Status |
 | --- | --- | --- | --- |
-| Python simulation, this laptop | 6.8 × 10⁻⁷ J (est.) | 3.47 – 18.4 mJ | **measured** |
-| CPU, native / optimised | 25 pJ – 2.6 nJ | 266 nJ – 27.6 µJ | projected [7] |
-| GPU | 1.4 pJ – 0.84 nJ | 15 nJ – 8.9 µJ | projected [13,7] |
-| Neuromorphic | 12.7 – 26 pJ | 135 – 276 nJ | projected [8,9,10] |
-| Biological (idealised, in vivo) | 8.3 – 15.5 fJ | 88.2 – 165 pJ | projected [11] |
+| Python simulation, this laptop | 3.4 × 10⁻⁷ – 1.4 × 10⁻⁶ J (est.) | 3.03 – 16.2 mJ | workload measured, energy **estimated** |
+| CPU, native / optimised | 25 pJ – 2.6 nJ | 225 nJ – 23.4 µJ | projected [7] |
+| GPU | 1.4 pJ – 0.84 nJ | 12.7 nJ – 7.51 µJ | projected [13,7] |
+| Neuromorphic | 12.7 – 26 pJ | 114 – 234 nJ | projected [8,9,10] |
+| Biological (idealised, in vivo) | 8.3 – 15.5 fJ | 74.6 – 139 pJ | projected [11] |
 
-Derivations. **CPU**: lower bound, a 32-bit FP multiply-accumulate (3.7 + 0.9 pJ) plus a
-32 KB cache access (20 pJ) plus SIMD-amortised instruction overhead (70 pJ/instruction);
-upper bound, one DRAM access per synapse (1.3–2.6 nJ); all from [7] at 45 nm, 0.9 V.
+Derivations. **CPU**: lower bound, a 32-bit FP multiply-accumulate (3.7 + 0.9 = 4.6 pJ) plus
+a 32 KB cache access (20 pJ per 64-bit line, which holds two float32 weights → 10.0 pJ) plus
+instruction overhead (70 pJ/instruction amortised over an 8-wide SIMD group → 8.8 pJ) =
+23.4 pJ; upper bound, one DRAM access per synapse (1.3–2.6 nJ); all from [7] at 45 nm, 0.9 V.
 **GPU**: lower bound 2 FLOP × 700 W ÷ 989 TFLOPS = 1.4 pJ (compute-bound, perfect reuse);
 upper bound 4 B × 700 W ÷ 3.35 TB/s = 0.84 nJ (every synapse fetches its own weight from
 HBM, all board power charged to that traffic); both from [13]. **Neuromorphic**: the range
-across TrueNorth 26 pJ [9], Loihi 23.6 pJ, DYNAP-SE 17 pJ and ODIN 12.7 pJ as tabulated in
-[10]. **Biological**: 1.64 × 10⁵ ATP per vesicle [11], converted at 30.5 kJ/mol (standard
-state) and 57 kJ/mol (upper in-vivo estimate). An independent order-of-magnitude
-cross-check — a ~20 W brain at ~10¹⁵ synaptic events/s implies ~20 fJ per event — agrees
-within a factor of ~2.
+across TrueNorth 26 pJ at 28 nm [9], Loihi 23.6 pJ at 14 nm ([8], Table 2 — a *minimum*, at
+0.75 V, *pre-silicon*), DYNAP-SE 17 pJ at 180 nm and ODIN 12.7 pJ at 28 nm [10]; these span
+180 nm to 14 nm and are not like-for-like. **Biological**: 1.64 × 10⁵ ATP per vesicle [11],
+converted at 30.5 kJ/mol (standard state) and at 57 kJ/mol (an assumed cytosolic value, not
+a cited one). An independent order-of-magnitude cross-check — a ~20 W brain at ~10¹⁵
+synaptic events/s implies ~20 fJ per event — agrees within a factor of ~2.
+
+**A unit mismatch, disclosed because it favours our own conservatism.** [11] reports energy
+per *vesicle released*, at an assumed release probability of ~0.25, whereas our counter
+counts *spike arrivals at synapses*. Charging a full vesicle to every arrival therefore
+**overstates** the biological cost by roughly 4×; under the matching convention the figure
+would be ~2–4 fJ. We retain the conservative convention.
 
 **What the analysis supports.** The Python simulation is ~2 orders of magnitude more costly
 than any optimised digital substrate, and idealised biology is ~3 orders below the best
@@ -373,21 +414,23 @@ analysis code detects and prints these overlaps on every run rather than present
 ordering the sources do not justify.
 
 **Measurement isolation (negative result).** The prescribed stress test **failed** its
-strict tolerance. Sweeping background CPU load gave 164 ns per synaptic operation on a quiet
-machine, rising to 180 ns (2 competing processes), 212 ns (5) and 211 ns (10) — a worst-case
-drift of 33.0 % against a 25 % tolerance declared before the numbers were seen. We report
-the failure rather than adjusting the tolerance; the drift is folded into the measured
-bar's uncertainty (hence 3.47–18.4 mJ). In context it is immaterial: 33 % is 0.12 orders of
-magnitude against a 2.40-order gap to the nearest substrate.
+strict tolerance. Sweeping background CPU load gave 168.6 ns per synaptic operation on a
+quiet machine, rising to 184.4 ns (2 competing processes), 224.3 ns (5) and 224.2 ns (10) —
+a worst-case drift of **33.0 %** against a 25 % tolerance declared before the numbers were
+seen. We report the failure rather than adjusting the tolerance; the drift is folded into
+the measured bar's upper bound (hence 16.2 mJ rather than 12.1 mJ). In context it is
+immaterial: 33 % is 0.12 orders of magnitude against a 2.41-order gap to the nearest
+substrate. Note that `run_all.py` does not run the isolation test, so a clean reproduction
+yields the un-widened 3.03–12.1 mJ; the script prints which state it is in.
 
-### 3.4 · Real-data validation
+### 3.4 · Real-data module — implemented, not yet run on real data
 
-The LFP, raster, χ and Kuramoto implementations run unmodified on FinalSpark Neuroplatform
-recordings, returning finite values within their defined ranges, and the module skips
-cleanly with an instructive message when the dataset is absent. **The recordings are
-spontaneous or other-task activity and are not neurons playing Pong**; the comparison
-demonstrates only that the analysis pipeline transfers to real biological signals, which is
-a prerequisite for a live experiment rather than a result about one.
+The analysis module described in §2.10 is implemented and passes an end-to-end self-test on
+synthetic input (all metrics finite and within their defined ranges), and skips cleanly with
+exit status 0 when no dataset is present. **We have not obtained the FinalSpark dataset, so
+no real neuronal recording has been analysed and no figure from real biological signals
+exists.** This was an objective of the work and it is **not met**; it is reported here as an
+unmet objective rather than omitted. Nothing in this paper rests on it.
 
 ---
 
@@ -397,11 +440,13 @@ The substantive result here is the pair of controls, not the learning curve. A c
 system in which an encoder maps a state variable to stimulation and a decoder maps activity
 to an action can easily solve a tracking task *without the network contributing anything* —
 the encoder/decoder pair alone can constitute a controller. Distinguishing the two cases is
-the whole methodological problem, and it is the reason both ablations are run and why the
-action is traced back to spike counts on every decision.
+the whole methodological problem, and it is the reason both ablations are run, why the
+action is traced back to spike counts on every decision, and why chance is measured rather
+than assumed.
 
-Both controls remain at chance for the entire session, with effect sizes above *d* = 11 and
-a zero-mismatch leakage audit over 24,000 decisions. The Control 2 observation — selective
+Both controls remain statistically indistinguishable from a coin-flipping agent for the
+entire session, with effect sizes above *d* = 13 against the learning condition and a
+zero-mismatch leakage audit over 72,000 decisions. The Control 2 observation — selective
 weights coexisting with chance behaviour — is a particularly direct demonstration that the
 causal path runs through the spikes.
 
@@ -416,6 +461,16 @@ The two robust claims — the cost of interpreted simulation, and the distance b
 and biological per-event energy — survive the full width of the uncertainty ranges. The
 CPU/GPU/neuromorphic ordering does not, and we say so.
 
+**On the reliability of this report.** An independent adversarial verification pass was run
+against this work with instructions to disprove it (§`VERIFICATION.md`). The scientific
+claims survived: the ablations could not be broken, four constructed leakage exploits all
+returned chance, the statistics reproduced to machine precision, and the result replicated
+on 16 unreported seeds. The *reporting* did not survive intact — that pass found a fabricated
+reference, a claim to have analysed real recordings that had not happened, and a model
+property (mean-matched feedback) that the code asserted but did not implement. All are
+corrected here and documented there. We mention this in the paper because a reader has no
+way to distinguish a package that was checked from one that merely says it was.
+
 ---
 
 ## 5 · Limitations
@@ -423,28 +478,34 @@ CPU/GPU/neuromorphic ordering does not, and we say so.
 1. **Simulation is not biology.** Nothing in this work ran on a living neuron. LIF units with
    a hand-specified plasticity rule reproduce the *pipeline*, not the cell biology; real
    cultures exhibit heterogeneity, drift, bursting, and plasticity we did not model.
-2. **Four of five energy figures are projections.** They are our measured operation count
+2. **No real neuronal data was analysed.** The §2.10 module is implemented and self-tested
+   on synthetic input but has never been run on a real recording, because we do not have the
+   dataset. This was an objective of the work and is **not met**.
+3. **Four of five energy figures are projections.** They are our measured operation count
    multiplied by other people's per-operation measurements. Only the Python simulation's own
    energy was measured end-to-end, and on this machine even that is an *estimate* — process
-   CPU-time × a stated power assumption — because Apple silicon exposes no user-accessible
-   energy counter.
-3. **The isolation test failed its strict tolerance** (33.0 % drift vs a 25 % bar). It is
+   CPU-time × an assumed 2–8 W — because Apple silicon exposes no user-accessible energy
+   counter.
+4. **The isolation test failed its strict tolerance** (33.0 % drift vs a 25 % bar). It is
    immaterial to the conclusions but it means the measured energy is soft.
-4. **The biological figure describes idealised in-vivo grey matter**, not a culture on an
+5. **The biological figure describes idealised in-vivo grey matter**, not a culture on an
    electrode array. A real biocomputer additionally requires incubation, perfusion,
    temperature and CO₂ control and recording electronics, whose system-level energy today
    dominates by many orders of magnitude and would erase the per-synapse advantage. Our
-   analysis prices the *substrate*, not a *system*.
-5. **The energy comparison does not resolve CPU vs GPU vs neuromorphic**; those ranges
-   overlap.
-6. **The FinalSpark recordings are not Pong.** They are spontaneous or other-task activity,
-   re-analysed by us. They establish tool validity, nothing more.
+   analysis prices the *substrate*, not a *system*. It also uses a per-vesicle figure for a
+   per-spike-arrival count, which overstates the biological cost ~4× (§3.3).
+6. **The energy comparison does not resolve CPU vs GPU vs neuromorphic**; those ranges
+   overlap, and the neuromorphic figures themselves span 180 nm to 14 nm.
 7. **The task is simple**, the network is small (120 neurons), and the reward signal is dense
-   and informative. Neither the task nor the learning rule is claimed to be biologically
-   realistic or to scale.
-8. **Eight seeds** bound the smallest resolvable *p*-value at 1.55 × 10⁻⁴. The effect sizes
+   and informative — considerably more so than the hit/miss feedback available to a real
+   culture. Neither the task nor the learning rule is claimed to be biologically realistic or
+   to scale.
+8. **Tracking accuracy is the quantity the reward optimises**, so it is a manipulation check
+   rather than an independent outcome; only hit rate and rally length are independent.
+9. **Eight seeds** bound the smallest resolvable *p*-value at 1.55 × 10⁻⁴. The effect sizes
    are large enough that this is not limiting, but no finer claim is available.
-9. **No primary biological data of our own.** This is the gap the work is intended to close.
+10. **Cross-machine reproducibility is expected but untested** — all runs were on one machine.
+11. **No primary biological data of our own.** This is the gap the work is intended to close.
 
 ---
 
@@ -456,8 +517,11 @@ encoder and decoder. The accompanying energy analysis, built from primary source
 biological per-synaptic-event energy roughly three orders of magnitude below the best
 neuromorphic silicon — as a projection, explicitly not a measurement.
 
-The immediate next step is to replace the simulated spike source with a living one. The
-software seam for this exists and is documented: the loop communicates with the substrate
+Two immediate next steps follow. The first is to obtain the FinalSpark recording archive and
+actually run the analysis module on real signals — an unmet objective of this work that
+requires no new capability, only the data. The second, and the reason for this paper, is to
+replace the simulated spike source with a living one. The software seam for this exists and
+is documented: the loop communicates with the substrate
 through a three-method interface, and a real backend against the FinalSpark Neuroplatform
 Python API or the Cortical Labs `cl-sdk` requires no change to the loop itself. On such a
 platform we would replicate the same ablation structure on cells, report the same measures
@@ -473,7 +537,9 @@ That measurement cannot be made in simulation. It is the reason for the access r
 ## Data and code availability
 
 All code, figures and machine-readable results are in this repository. `python run_all.py`
-reproduces every figure and number in this paper. Every external figure used is recorded in
+reproduces every figure and number in this paper, with one stated exception: the measured
+energy bar's contention-widened upper bound additionally requires
+`python energy_analysis.py --isolation-test` (§3.3). Every external figure used is recorded in
 `citations.py` with its source, a verbatim quote read from the primary document, and its
 derivation. The adversarial self-check record, including the checks that failed, is in
 `VERIFICATION.md`; a timestamped record of the build is in `DOCUMENTATION.md`.
@@ -494,9 +560,9 @@ The authors declare no competing interests. No funding was received.
    Bhat, A., Rollo, B., Razi, A., Friston, K.J. (2022). *In vitro* neurons learn and exhibit
    sentience when embodied in a simulated game-world. *Neuron* **110**(23), 3952–3969.e8.
    doi:10.1016/j.neuron.2022.09.001
-2. Bakermans, J., Muller, T.H., Behrens, T.E.J. (2023). A response to claims of emergent
-   intelligence and sentience in a dish. *Neuron* **111**(7), 1030–1031.
-   doi:10.1016/j.neuron.2023.02.009
+2. Balci, F., Ben Hamed, S., Boraud, T., Bouret, S., Brochier, T., Brun, C., Cohen, J.Y.,
+   Coutureau, E., et al. [30 authors] (2023). A response to claims of emergent intelligence
+   and sentience in a dish. *Neuron* **111**(5), 604–605. doi:10.1016/j.neuron.2023.02.009
 3. Budzinski, R.C., Boaretto, B.R.R., Rossi, K.L., Prado, T.L., Kurths, J., Lopes, S.R.
    (2018). Nonstationary transition to phase synchronization of neural networks induced by
    the coupling architecture. *Physica A* **507**, 321–334. doi:10.1016/j.physa.2018.05.076
@@ -532,4 +598,7 @@ The authors declare no competing interests. No funding was received.
 
 *Reference 6 is cited as the origin of the χ measure; its definition was read in the form
 restated in full by reference 5. All other references were consulted directly at the
-locations quoted in `citations.py`.*
+locations quoted in `citations.py`, and every record was confirmed against Crossref or the
+publisher during the verification pass. Reference 2 was cited incorrectly in an earlier draft
+(wrong authors and pages) and was corrected against the Crossref record; the error and its
+correction are documented in `VERIFICATION.md` and in `citations.py`.*

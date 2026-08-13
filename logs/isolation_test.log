@@ -6,23 +6,23 @@ SECTION 4a ISOLATION TEST — is the measurement really OUR process only?
   criterion   : STRICT = drift <= 25% at every load level
 
    0 background CPU burners:
-       163.50 ns CPU/op   6.540e-07 J/op (min over 5 trials)
+       168.58 ns CPU/op   6.743e-07 J/op (min over 5 trials)
    2 background CPU burners:
-       162.80 ns CPU/op   6.512e-07 J/op (min over 5 trials)
+       184.40 ns CPU/op   7.376e-07 J/op (min over 5 trials)
    5 background CPU burners:
-       215.61 ns CPU/op   8.624e-07 J/op (min over 5 trials)
+       224.30 ns CPU/op   8.972e-07 J/op (min over 5 trials)
   10 background CPU burners:
-       217.50 ns CPU/op   8.700e-07 J/op (min over 5 trials)
+       224.16 ns CPU/op   8.967e-07 J/op (min over 5 trials)
 
 ------------------------------------------------------------------------------
-   0 burners :  163.50 ns/op   drift   +0.0%
-   2 burners :  162.80 ns/op   drift   +0.4%
-   5 burners :  215.61 ns/op   drift  +31.9%
-  10 burners :  217.50 ns/op   drift  +33.0%
+   0 burners :  168.58 ns/op   drift   +0.0%
+   2 burners :  184.40 ns/op   drift   +9.4%
+   5 burners :  224.30 ns/op   drift  +33.0%
+  10 burners :  224.16 ns/op   drift  +33.0%
 ------------------------------------------------------------------------------
   STRICT   : FAIL — worst drift 33.0% vs 25% tolerance
   MATERIAL : does NOT affect any conclusion — the drift is 0.12 orders of
-             magnitude, against a 2.40-order gap to the next substrate (CPU-native).
+             magnitude, against a 2.41-order gap to the next substrate (CPU-native).
 ------------------------------------------------------------------------------
   Perfect per-process energy isolation is impossible on a shared consumer OS.
   This method yields a defensible MARGINAL estimate, not an absolute truth.

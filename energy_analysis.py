@@ -7,8 +7,12 @@ energy_analysis.py — the five-substrate energy comparison.
 The two factors come from different places and this file never lets them blur:
 
   * OPERATIONS PER DECISION is MEASURED here, by counting synaptic events in the running
-    simulation. It is a property of the task and the network, so the SAME count applies to
-    every substrate. This is the honest half we own.
+    simulation. Any substrate executing THIS workload performs this many synaptic events,
+    so the count carries across substrates unchanged. This is the honest half we own.
+    It is NOT, however, a constant of the task: a trained network keeps the paddle near
+    the ball, |error| falls, and sensory drive falls with it -- so the count differs by
+    ~1.8x between the trained condition and the ablation controls. The figure prices the
+    learning condition's workload and prints the per-condition spread on every run.
 
   * ENERGY PER OPERATION is TAKEN FROM PUBLISHED SOURCES for CPU-native, GPU, neuromorphic
     and biological (see citations.py, where each figure sits beside its source, a verbatim
@@ -395,11 +399,43 @@ def main() -> int:
     print(f"  affinity    : {affinity}\n")
 
     # ---------------------------------------------------- 1. MEASURED workload ------
-    print("  [1/3] measuring operations per decision (substrate-independent)")
-    r = run_session(600, seed=MEASURE_SEED)
-    ops_per_decision = float(r.synaptic_ops.mean())
-    ops_std = float(r.synaptic_ops.std(ddof=1))
+    # The operation count is the workload of the ACTUAL REPORTED EXPERIMENT: the mean
+    # over the 8 seeds of the learning condition in results_learning.json. It is read
+    # from that file rather than re-simulated, so the energy figure prices exactly the
+    # run that fig1 reports.
+    #
+    # IMPORTANT AND EASY TO OVERSTATE: this count is substrate-independent in the sense
+    # that any substrate executing THIS workload performs this many synaptic events. It
+    # is NOT a constant of the task -- it depends on the network's state and on the
+    # condition, because sensory drive scales with |ball - paddle| and a trained network
+    # keeps the paddle closer to the ball. The spread across conditions is reported below
+    # so nobody mistakes it for a fixed property.
+    print("  [1/3] operations per decision (measured; workload of the reported run)")
+    learn_path = OUT / "results_learning.json"
+    ops_by_condition, ops_source = {}, ""
+    if learn_path.exists():
+        L = json.loads(learn_path.read_text())
+        for cond, d in L["conditions"].items():
+            ops_by_condition[cond] = float(np.mean(d["mean_synaptic_ops_per_decision"]))
+        ops_per_decision = ops_by_condition["learning"]
+        ops_std = float(np.std(L["conditions"]["learning"]["mean_synaptic_ops_per_decision"],
+                               ddof=1))
+        ops_source = (f"mean over {len(L['config']['seeds'])} seeds of the learning "
+                      f"condition in results_learning.json")
+    else:
+        r = run_session(600, seed=MEASURE_SEED)
+        ops_per_decision = float(r.synaptic_ops.mean())
+        ops_std = float(r.synaptic_ops.std(ddof=1))
+        ops_source = ("single session, seed %d (results_learning.json not found -- run "
+                      "run_experiment.py first for the reported workload)" % MEASURE_SEED)
     print(f"        {ops_per_decision:,.0f} +/- {ops_std:,.0f} synaptic operations per decision")
+    print(f"        source: {ops_source}")
+    if ops_by_condition:
+        spread = ", ".join(f"{k} {v:,.0f}" for k, v in ops_by_condition.items())
+        lo, hi = min(ops_by_condition.values()), max(ops_by_condition.values())
+        print(f"        NOT a constant of the task — per condition: {spread}")
+        print(f"        ({hi/lo:.2f}x spread; a trained paddle tracks the ball, so |error| "
+              f"and therefore sensory drive fall)")
     print(f"        (network: {net.n_total} neurons, {net.n_sensory}x{net.n_motor} plastic "
           f"synapses, T = {DECISION_WINDOW_MS:.0f} ms)\n")
 
@@ -424,6 +460,13 @@ def main() -> int:
                   f"from the section 4a isolation test\n")
         except (OSError, KeyError, ValueError):
             contention_drift = 0.0
+    if contention_drift == 0.0:
+        print("\n  NOTE: results_isolation_test.json is absent, so NO contention drift is")
+        print("  folded into the measured bar's upper bound. run_all.py does not run the")
+        print("  isolation test (it deliberately loads the machine), so this is the normal")
+        print("  state after a clean `python run_all.py`. Run")
+        print("      python energy_analysis.py --isolation-test && python energy_analysis.py")
+        print("  to get the wider, contention-aware upper bound.\n")
 
     print("  [3/3] pricing the same workload on each substrate")
     rows = []
@@ -468,6 +511,8 @@ def main() -> int:
         "measured": {
             "ops_per_decision_mean": ops_per_decision,
             "ops_per_decision_std": ops_std,
+            "ops_per_decision_source": ops_source,
+            "ops_per_decision_by_condition": ops_by_condition,
             "decision_window_ms": DECISION_WINDOW_MS,
             "n_neurons": net.n_total,
             "simulation_energy": sim,
@@ -526,7 +571,7 @@ def make_figure(payload: dict) -> None:
                 hatch=figstyle.MEASURED_HATCH if row["measured"] else None, zorder=3)
         ax.plot([mid], [yy], "o", ms=5, color=figstyle.SURFACE,
                 markeredgecolor=colour, markeredgewidth=1.8, zorder=4)
-        tag = "MEASURED" if row["measured"] else "projected"
+        tag = ("measured workload,\n est. energy" if row["measured"] else "projected")
         ax.text(hi * 1.5, yy, f"{fmt_j(lo)} – {fmt_j(hi)}   ·  {tag}",
                 va="center", ha="left", fontsize=8.2,
                 color=figstyle.INK if row["measured"] else figstyle.INK_SOFT,
@@ -558,15 +603,27 @@ def make_figure(payload: dict) -> None:
             transform=ax.transAxes, ha="left", va="bottom", fontsize=8,
             color=figstyle.INK_SOFT)
 
+    # The tag must not say "MEASURED energy" when no hardware energy counter existed --
+    # on a machine without RAPL the energy is process CPU-time x an ASSUMED power, and a
+    # figure gets screenshotted away from its caption.
     ops = payload["measured"]["ops_per_decision_mean"]
-    figstyle.measured_tag(
-        ax, f"MEASURED here: {ops:,.0f} synaptic ops/decision  ·  Python-sim energy",
-        loc="lower right")
+    method = payload["measured"]["energy_counter"]["method"]
+    if method == "cpu_time":
+        figstyle.projected_tag(
+            ax, f"MEASURED workload: {ops:,.0f} synaptic ops/decision\n"
+                f"ESTIMATED energy: CPU-time × assumed power (no hardware counter)",
+            loc="lower right")
+    else:
+        figstyle.measured_tag(
+            ax, f"MEASURED here: {ops:,.0f} synaptic ops/decision  ·  "
+                f"energy from {method}", loc="lower right")
 
     fig.text(
         0.5, -0.10,
         "Each bar spans the full plausible range; the dot is its geometric mid-point. Only the "
-        "hatched top bar is an end-to-end MEASUREMENT on this laptop — the other four are "
+        "hatched top bar was run on this laptop; its OPERATION COUNT is measured and its "
+        "ENERGY is estimated as process CPU-time x an assumed 2-8 W (this machine exposes no "
+        "hardware energy counter). The other four are "
         "PROJECTIONS: our measured operation count multiplied by a published per-operation "
         "energy (Horowitz 2014; NVIDIA H100 datasheet; Merolla 2014 / Davies 2018 / Rajendran "
         "2019; Attwell & Laughlin 2001).\n"

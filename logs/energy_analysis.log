@@ -10,37 +10,40 @@ EXPERIMENT 2 — energy per decision across five substrates
   energy path : no hardware energy counter available: Intel RAPL does not exist on Apple silicon, and macOS `powermetrics` requires root. Falling back to process CPU-time x a stated power assumption -- an ESTIMATE, not a measurement.
   affinity    : CPU affinity NOT pinned: os.sched_setaffinity is unavailable on this platform (macOS does not expose it). Contention is mitigated by using process CPU-time and by reporting the MINIMUM over trials instead of the mean.
 
-  [1/3] measuring operations per decision (substrate-independent)
-        10,621 +/- 6,098 synaptic operations per decision
+  [1/3] operations per decision (measured; workload of the reported run)
+        8,986 +/- 519 synaptic operations per decision
+        source: mean over 8 seeds of the learning condition in results_learning.json
+        NOT a constant of the task — per condition: learning 8,986, no_plasticity 15,066, surrogate_spikes 14,829
+        (1.68x spread; a trained paddle tracks the ball, so |error| and therefore sensory drive fall)
         (network: 120 neurons, 60x60 plastic synapses, T = 100 ms)
 
   [2/3] measuring this simulation's own energy (7 trials)
   warm-up (not timed) ...
-    trial 1/7:    769.0 ms CPU, 4,714,140 ops
-    trial 2/7:    776.2 ms CPU, 4,714,140 ops
-    trial 3/7:    783.7 ms CPU, 4,714,140 ops
-    trial 4/7:    784.9 ms CPU, 4,714,140 ops
-    trial 5/7:    779.2 ms CPU, 4,714,140 ops
-    trial 6/7:    789.4 ms CPU, 4,714,140 ops
-    trial 7/7:    790.4 ms CPU, 4,714,140 ops
-        min    6.525e-07 J per synaptic operation
-        median 6.650e-07 J per synaptic operation
+    trial 1/7:    781.9 ms CPU, 4,585,050 ops
+    trial 2/7:    787.6 ms CPU, 4,585,050 ops
+    trial 3/7:    785.3 ms CPU, 4,585,050 ops
+    trial 4/7:    785.2 ms CPU, 4,585,050 ops
+    trial 5/7:    782.5 ms CPU, 4,585,050 ops
+    trial 6/7:    774.3 ms CPU, 4,585,050 ops
+    trial 7/7:    779.8 ms CPU, 4,585,050 ops
+        min    6.755e-07 J per synaptic operation
+        median 6.827e-07 J per synaptic operation
         ESTIMATED as process CPU-time x an assumed 2.0-8.0 W active-core power (no hardware counter available)
 
 
   folding in measured contention drift of 33.0% from the section 4a isolation test
 
   [3/3] pricing the same workload on each substrate
-        MEASURED  Python simulation on this laptop CPU    3.47 mJ ..    18.4 mJ per decision
-        projected CPU (native/optimised)                 266 nJ ..    27.6 uJ per decision
-        projected GPU                                     15 nJ ..    8.88 uJ per decision
-        projected Neuromorphic (Loihi / TrueNorth)       135 nJ ..     276 nJ per decision
-        projected Biological neurons (idealised, in vivo)    88.2 pJ ..     165 pJ per decision
+        MEASURED  Python simulation on this laptop CPU    3.03 mJ ..    16.2 mJ per decision
+        projected CPU (native/optimised)                 225 nJ ..    23.4 uJ per decision
+        projected GPU                                   12.7 nJ ..    7.51 uJ per decision
+        projected Neuromorphic (Loihi / TrueNorth)       114 nJ ..     234 nJ per decision
+        projected Biological neurons (idealised, in vivo)    74.6 pJ ..     139 pJ per decision
 
   ordering check (the claim is the ORDERING, so test it):
         OVERLAP: cpu_native and gpu ranges intersect — their order is NOT resolved by this analysis
         OVERLAP: gpu and neuromorphic ranges intersect — their order is NOT resolved by this analysis
-        span, Python-sim to biological: 6.63e+07x (7.8 orders of magnitude)
+        span, Python-sim to biological: 6.86e+07x (7.8 orders of magnitude)
 
 wrote outputs/results_energy.json and outputs/fig3_energy_comparison.png
 

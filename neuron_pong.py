@@ -99,13 +99,22 @@ class NetworkConfig:
     w_lateral_inhibition: float = 1.1  # fixed motor<->motor cross-population inhibition
 
     # ---- feedback stimulation (the free-energy teaching signal) ----
-    fb_calm_current_mv: float = 2.0     # amplitude of the predictable square-wave drive
-    fb_calm_period_ms: float = 20.0     # its period (fixed -> predictable)
-    fb_chaos_current_mv: float = 2.0    # MEAN amplitude of the unpredictable drive ...
-    fb_chaos_sd_mv: float = 6.0         # ... with this sd (same mean, much higher entropy)
-    fb_calm_rate_hz: float = 3.0        # predictable extra sensory drive
-    fb_chaos_rate_hz: float = 3.0       # mean unpredictable extra sensory drive ...
-    fb_chaos_rate_sd_hz: float = 12.0   # ... with high per-neuron variance
+    # The calm and chaotic conditions deliver the SAME MEAN drive and differ only in
+    # PREDICTABILITY. That equality is the whole point of the free-energy framing, so it
+    # is enforced by construction here rather than asserted in a comment:
+    #   * the calm square wave's amplitude is derived as mean/duty, so its TIME-AVERAGE
+    #     equals fb_mean_current_mv exactly;
+    #   * the chaotic current is Normal(fb_mean_current_mv, sd), mean unchanged;
+    #   * the chaotic sensory rate is Gamma-distributed, which is non-negative by
+    #     construction and so needs no rectification -- an earlier version used a
+    #     rectified Normal, whose clipping silently inflated the mean above the calm one.
+    # `NetworkConfig.feedback_mean_check()` verifies the equality numerically.
+    fb_mean_current_mv: float = 2.0     # MEAN extra current: identical for calm & chaotic
+    fb_calm_period_ms: float = 20.0     # calm square-wave period (fixed -> predictable)
+    fb_calm_duty: float = 0.25          # calm duty cycle; amplitude = mean / duty
+    fb_chaos_sd_mv: float = 6.0         # chaotic current sd (same mean, far higher entropy)
+    fb_mean_rate_hz: float = 3.0        # MEAN extra sensory rate: identical for both
+    fb_chaos_rate_sd_hz: float = 12.0   # chaotic sensory-rate sd (per neuron)
 
     @property
     def n_sensory(self) -> int:
@@ -123,6 +132,48 @@ class NetworkConfig:
     def w_init(self) -> float:
         """Uniform initial weight: total drive spread evenly over all sensory inputs."""
         return self.w_total_per_motor / self.n_sensory
+
+    @property
+    def fb_calm_amplitude_mv(self) -> float:
+        """Square-wave amplitude whose time-average equals fb_mean_current_mv."""
+        return self.fb_mean_current_mv / self.fb_calm_duty
+
+    @property
+    def _chaos_rate_gamma(self) -> tuple[float, float]:
+        """
+        (shape, scale) of a Gamma with mean fb_mean_rate_hz and sd fb_chaos_rate_sd_hz.
+
+        Gamma is used rather than a rectified Normal because it is non-negative by
+        construction, so the mean is exactly what we asked for. mean = k*theta,
+        sd = theta*sqrt(k)  =>  k = (mean/sd)^2,  theta = sd^2/mean.
+        """
+        mean, sd = self.fb_mean_rate_hz, self.fb_chaos_rate_sd_hz
+        return (mean / sd) ** 2, sd ** 2 / mean
+
+    def feedback_mean_check(self, n: int = 400_000, seed: int = 0) -> dict:
+        """
+        Verify numerically that calm and chaotic feedback deliver the same MEAN drive.
+
+        Returns the empirical means so the claim can be checked rather than believed.
+        Used by the self-test in __main__ and quoted in VERIFICATION.md.
+        """
+        rng = np.random.default_rng(seed)
+        steps = int(round(DECISION_WINDOW_MS / DT_MS))
+        phase = (np.arange(steps) * DT_MS) % self.fb_calm_period_ms
+        calm_current = float(np.where(phase < self.fb_calm_period_ms * self.fb_calm_duty,
+                                      self.fb_calm_amplitude_mv, 0.0).mean())
+        chaos_current = float(rng.normal(self.fb_mean_current_mv, self.fb_chaos_sd_mv,
+                                         size=n).mean())
+        k, theta = self._chaos_rate_gamma
+        chaos_rate = float(rng.gamma(k, theta, size=n).mean())
+        return {
+            "calm_mean_current_mv": calm_current,
+            "chaotic_mean_current_mv": chaos_current,
+            "calm_mean_extra_rate_hz": self.fb_mean_rate_hz,
+            "chaotic_mean_extra_rate_hz": chaos_rate,
+            "chaotic_current_sd_mv": self.fb_chaos_sd_mv,
+            "chaotic_rate_sd_hz": self.fb_chaos_rate_sd_hz,
+        }
 
 
 @dataclass(frozen=True)
@@ -388,16 +439,19 @@ class SimulatedSpikeSource(SpikeSource):
         # ---- "chaotic" has the SAME MEAN but far higher variance in both amplitude and
         # ---- per-neuron rate, i.e. the same energy delivered unpredictably.
         if feedback == "calm":
-            rates_hz = rates_hz + cfg.fb_calm_rate_hz
+            # predictable: a fixed square wave, and a constant rate bump
+            rates_hz = rates_hz + cfg.fb_mean_rate_hz
             phase = (np.arange(n_steps) * dt) % cfg.fb_calm_period_ms
-            fb_current = np.where(phase < cfg.fb_calm_period_ms * 0.25,
-                                  cfg.fb_calm_current_mv, 0.0)
+            fb_current = np.where(phase < cfg.fb_calm_period_ms * cfg.fb_calm_duty,
+                                  cfg.fb_calm_amplitude_mv, 0.0)
             fb_current = np.repeat(fb_current[None, :], cfg.n_motor, axis=0)
         elif feedback == "chaotic":
-            jitter = self.rng.normal(cfg.fb_chaos_rate_hz, cfg.fb_chaos_rate_sd_hz,
-                                     size=cfg.n_sensory)
-            rates_hz = np.maximum(rates_hz + jitter, 0.0)
-            fb_current = self.rng.normal(cfg.fb_chaos_current_mv, cfg.fb_chaos_sd_mv,
+            # unpredictable: SAME mean current and SAME mean extra rate, high variance.
+            # Gamma (not a rectified Normal) keeps the rate non-negative without
+            # clipping, so its mean really is fb_mean_rate_hz.
+            k, theta = cfg._chaos_rate_gamma
+            rates_hz = rates_hz + self.rng.gamma(k, theta, size=cfg.n_sensory)
+            fb_current = self.rng.normal(cfg.fb_mean_current_mv, cfg.fb_chaos_sd_mv,
                                          size=(cfg.n_motor, n_steps))
         else:
             fb_current = np.zeros((cfg.n_motor, n_steps))
@@ -720,8 +774,49 @@ def run_session(
 # Metrics
 # ======================================================================================
 
+def random_agent_hit_rate(n_decisions: int, seed: int,
+                          pong_cfg: Optional[PongConfig] = None) -> dict:
+    """
+    The true chance baseline for HIT RATE: a coin-flipping agent on the same environment.
+
+    This exists because "the controls stay at chance" is easy to state for tracking
+    accuracy -- chance is obviously 0.5 -- but NOT obvious for hit rate, which depends on
+    the paddle geometry and ball speed. Without this number, "at chance" is an assertion.
+    With it, it is a comparison. No network is run: the action is a fair coin flip.
+    """
+    pong_cfg = pong_cfg or PongConfig()
+    ss = np.random.SeedSequence(seed + 77_000)
+    rng_env, rng_act = (np.random.default_rng(s) for s in ss.spawn(2))
+    env = PongEnv(pong_cfg, rng_env)
+    hits = misses = toward = 0
+    rallies: list[int] = []
+    for _ in range(n_decisions):
+        action = +1 if rng_act.random() < 0.5 else -1
+        ev = env.step(action)
+        hits += ev["hit"]
+        misses += ev["miss"]
+        toward += ev["moved_toward"]
+        if ev["rally_length"] is not None:
+            rallies.append(ev["rally_length"])
+    total = hits + misses
+    return {
+        "hit_rate": hits / total if total else float("nan"),
+        "tracking": toward / n_decisions,
+        "rally_length": float(np.mean(rallies)) if rallies else float("nan"),
+        "n_rallies": total,
+    }
+
+
 def rolling_mean(x: Sequence[float] | np.ndarray, window: int) -> np.ndarray:
-    """Centred-trailing rolling mean; returns an array of the same length as `x`."""
+    """
+    Trailing rolling mean over a growing window; same length as `x`.
+
+    Element i is the mean of x[max(0, i-window+1) : i+1]. Over the first `window`
+    elements the window is not yet full, so those values average fewer samples -- which
+    is why every figure that plots this starts its display once the window has filled,
+    and why no reported number is computed from it (all reported gaps use fixed slices
+    of the raw data).
+    """
     x = np.asarray(x, dtype=float)
     if window <= 1:
         return x.copy()
