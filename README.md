@@ -120,10 +120,14 @@ CPU can approach neuromorphic per-operation energy; the gap only opens up at sca
 weights no longer fit in cache and every synapse costs a DRAM access. We could have hidden
 this by quoting point values instead of ranges. We didn't.
 
-**Two reproducibility caveats on the top bar.** (a) `python run_all.py` alone does **not**
-run the §4a isolation test, so on a clean clone the measured bar reads **3.03 – 12.1 mJ**;
-the 16.2 mJ upper bound above includes the measured contention drift and requires
-`python energy_analysis.py --isolation-test` first. The script prints which state it is in.
+**Two reproducibility caveats on the top bar.** (a) This is the one number that does **not**
+reproduce exactly — it is machine- and load-dependent by nature. A clean clone of this repo
+gave 3.07 – 16.33 mJ against the 3.03 – 16.2 mJ quoted here. The upper bound also depends on
+whether the §4a isolation result is present: `outputs/results_isolation_test.json` ships with
+the repo, so a clean clone folds in the measured contention drift; delete `outputs/` and run
+`python run_all.py` alone and the bar narrows to about 3.0 – 12.1 mJ until you also run
+`python energy_analysis.py --isolation-test`. The script prints which state it is in on every
+run.
 (b) The operation count is **not** a constant of the task: a trained paddle stays near the
 ball, so |error| and therefore sensory drive fall. Per condition it is 8,986 (learning),
 15,066 (plasticity off) and 14,829 (surrogate) — a 1.7× spread. The figure prices the
