@@ -7,8 +7,16 @@ serve.py — watch the network learn in your browser, and read the finished resu
 Two things on one page:
 
   LIVE      the closed loop from neuron_pong.py running in a background thread — the Pong
-            game, the spike raster for the current decision window, the learning curve as
-            it accumulates, and the sensory->motor weight matrix reorganising itself.
+            game, a live five-substrate energy panel beside it, the spike raster for the
+            current decision window, the learning curve as it accumulates, and the
+            sensory->motor weight matrix reorganising itself.
+
+            The energy panel prices the LIVE workload in real time:
+                power (W) = (joules per synaptic op) x (synaptic ops per second, measured)
+            The per-op figures come from citations.SUBSTRATES, the same single source of
+            truth the paper and fig3 use, so this panel cannot drift from the published
+            numbers. Four of the five are literature PROJECTIONS -- nothing on this page
+            measures a CPU, a GPU, a neuromorphic chip or a neuron.
   RESULTS   the finished, reproducible numbers and figures from outputs/, with the same
             measured-vs-projected labelling used everywhere else in this package.
 
@@ -41,6 +49,7 @@ from pathlib import Path
 
 import numpy as np
 
+import citations
 from dashboard import LiveLoop
 from neuron_pong import DECISION_WINDOW_MS, PongConfig, rolling_mean
 
@@ -61,6 +70,9 @@ class LiveSim:
         self.delay = delay
         self.lock = threading.Lock()
         self.paused = False
+        # rolling (wall-clock, cumulative-synaptic-op) samples, used to derive the LIVE
+        # synaptic-operation rate that every power figure on the page is computed from
+        self._samples: list[tuple[float, int]] = []
         self._stop = threading.Event()
         self.thread = threading.Thread(target=self._run, daemon=True)
 
@@ -74,12 +86,16 @@ class LiveSim:
                 continue
             with self.lock:
                 self.loop.step()
+                self._samples.append((time.monotonic(), self.loop.source.total_synaptic_ops))
+                if len(self._samples) > 400:
+                    del self._samples[:200]
             if self.delay:
                 time.sleep(self.delay)
 
     def reset(self, seed: int | None = None) -> None:
         with self.lock:
             self.loop = LiveLoop(self.seed if seed is None else seed)
+            self._samples.clear()
             if seed is not None:
                 self.seed = seed
 
@@ -94,6 +110,18 @@ class LiveSim:
                 sens = [int(a) for a in yi], [int(b) for b in ti]
                 ym, tm = np.nonzero(w.motor_raster)
                 motor = [int(a) for a in ym], [int(b) for b in tm]
+
+            # live synaptic-operation rate from the rolling samples (>= 0.4 s apart)
+            ops_rate = 0.0
+            dec_rate = 0.0
+            if len(self._samples) >= 2:
+                t0, o0 = self._samples[0]
+                t1, o1 = self._samples[-1]
+                span = t1 - t0
+                if span > 0.2:
+                    ops_rate = (o1 - o0) / span
+                    dec_rate = (len(self._samples) - 1) / span
+            total_ops = src.total_synaptic_ops
 
             hr = lp.rolling_hit_rate()
             tw = rolling_mean(np.asarray(lp.toward, float), 400) if lp.n else np.array([])
@@ -127,7 +155,71 @@ class LiveSim:
                 "W": [round(float(x), 3) for x in src.W.T.ravel()],
                 "w_max": round(float(cfg.w_init * 2.2), 3),
                 "curve": {"x": curve_x, "hit": curve_hit, "track": curve_trk},
+                "ops_last": int(w.synaptic_ops) if w is not None else 0,
+                "dec_rate": round(dec_rate, 2),
+                "energy": energy_block(ops_rate, total_ops),
             }
+
+
+#: Fixed overhead assumed for a cultured biological computer -- incubator, perfusion,
+#: CO2 and temperature control, and the recording/stimulation electronics. This is OUR
+#: assumption for illustration, not a figure from any cited source, and the page says so.
+LIFE_SUPPORT_W = 10.0
+
+
+def _sim_measured_j_per_op() -> tuple[float, float] | None:
+    """The measured/estimated joules per synaptic op for this machine, from outputs/."""
+    try:
+        e = json.loads((OUT / "results_energy.json").read_text())["measured"]["simulation_energy"]
+        return float(e["joules_per_op_low"]), float(e["joules_per_op_high"])
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def energy_block(ops_rate: float, ops_total: int) -> dict:
+    """
+    Price the LIVE workload on every substrate, in real time.
+
+        power (W)  = (joules per synaptic operation) x (synaptic operations per second)
+        energy (J) = (joules per synaptic operation) x (operations so far this session)
+
+    The per-operation figures come from citations.SUBSTRATES -- the same single source of
+    truth the paper and fig3 use -- so this panel cannot drift away from the published
+    numbers. FOUR of the five are literature projections: nothing here measures a CPU, a
+    GPU, a neuromorphic chip or a neuron. The fifth (this Python simulation) has a measured
+    workload and, on a machine without an energy counter, an ESTIMATED energy.
+    """
+    rows = []
+    sim = _sim_measured_j_per_op()
+    for sub in citations.SUBSTRATES:
+        if sub.measured:
+            if sim is None:
+                continue
+            lo, hi = sim
+            status = "measured workload · estimated energy"
+        else:
+            lo, hi = sub.energy_per_op_low, sub.energy_per_op_high
+            status = "projected from published per-op figures"
+        rows.append({
+            "key": sub.key,
+            "label": sub.label.replace("\n", " "),
+            "measured": sub.measured,
+            "status": status,
+            "j_per_op": [lo, hi],
+            "power_w": [lo * ops_rate, hi * ops_rate],
+            "energy_j": [lo * ops_total, hi * ops_total],
+        })
+
+    bio = citations.SUBSTRATES_BY_KEY["biological"]
+    bio_mid_p = (bio.energy_per_op_low * bio.energy_per_op_high) ** 0.5 * ops_rate
+    return {
+        "rows": rows,
+        "ops_rate": ops_rate,
+        "ops_total": ops_total,
+        "life_support_w": LIFE_SUPPORT_W,
+        # the honest kicker: how far the fixed life-support cost dwarfs the substrate
+        "life_support_ratio": (LIFE_SUPPORT_W / bio_mid_p) if bio_mid_p > 0 else None,
+    }
 
 
 # ======================================================================================
@@ -318,6 +410,11 @@ PAGE = r"""<!doctype html>
  .foot{color:var(--muted);font-size:12px;margin-top:34px;border-top:1px solid var(--grid);
        padding-top:14px}
  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+ table.mini th,table.mini td{padding:3px 7px;font-size:12px}
+ table.mini td.n{font-variant-numeric:tabular-nums}
+ .swatch{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;
+         vertical-align:middle}
+ .note{font-size:11.5px;color:var(--soft);margin:9px 0 0;line-height:1.45}
 </style></head><body><div class="wrap">
 
 <h1>Neuron-Pong</h1>
@@ -341,6 +438,15 @@ Every reported number below comes from <code>python run_all.py</code> over 8 fix
       <button id="pause">Pause</button><button id="reset">Restart</button>
       <button id="newseed">New seed</button>
     </div>
+  </div>
+  <div class="card"><h3>Live energy — this workload, priced on five substrates</h3>
+    <div style="font-size:12px;color:var(--soft);margin:-2px 0 8px">
+      <b id="e_dec">—</b> decisions/s &nbsp;·&nbsp; <b id="e_ops">—</b> synaptic ops/s
+      &nbsp;·&nbsp; <b id="e_tot">—</b> ops this session
+    </div>
+    <canvas id="epow" width="620" height="212"></canvas>
+    <table class="mini" id="etab"></table>
+    <p class="note" id="enote"></p>
   </div>
   <div class="card"><h3>Spikes in the current decision window</h3>
     <canvas id="raster" width="620" height="300"></canvas></div>
@@ -423,6 +529,71 @@ function drawW(s){const [x,W,H]=fit($('wmat'));x.clearRect(0,0,W,H);
   x.fillStyle=css('--soft');x.font='10px ui-monospace,monospace';
   x.fillText("sensory 'above' →",4,H-6); x.fillText("← 'below'",W-64,H-6);}
 
+const ERAMP=['#86b6ef','#5598e7','#2a78d6','#1c5cab','#104281'];
+const SIfmt=(v,u)=>{if(!(v>0))return '—';
+  const p=[['T',1e12],['G',1e9],['M',1e6],['k',1e3],['',1],['m',1e-3],['µ',1e-6],['n',1e-9],
+           ['p',1e-12],['f',1e-15],['a',1e-18]];
+  for(const [sym,sc] of p) if(v>=sc) return (v/sc).toPrecision(3)+' '+sym+u;
+  return v.toExponential(2)+' '+u;};
+
+let etabBuilt=false;
+function drawEnergy(s){
+  const e=s.energy; if(!e||!e.rows||!e.rows.length) return;
+  $('e_dec').textContent=s.dec_rate.toFixed(1);
+  $('e_ops').textContent=SIfmt(e.ops_rate,'').trim();
+  $('e_tot').textContent=e.ops_total.toLocaleString();
+
+  // one extra, visually distinct bar: the fixed life-support cost a real cultured
+  // biocomputer would also pay. It is OUR assumption, and is labelled as one.
+  const rows=e.rows.concat([{key:'life',label:'…plus life support for a real dish',
+    power_w:[e.life_support_w,e.life_support_w],assumed:true}]);
+
+  const [x,W,H]=fit($('epow')); x.clearRect(0,0,W,H);
+  const L=Math.min(190,W*0.34), R=14, T=8, B=20, lo=-11, hi=2;
+  const px=v=>L+(W-L-R)*((Math.log10(Math.max(v,1e-30))-lo)/(hi-lo));
+  x.strokeStyle=css('--grid'); x.lineWidth=1; x.fillStyle=css('--muted');
+  x.font='9.5px ui-monospace,monospace'; x.textAlign='center';
+  for(let d=lo;d<=hi;d+=2){const gx=px(Math.pow(10,d));
+    x.beginPath();x.moveTo(gx,T);x.lineTo(gx,H-B);x.stroke();
+    x.fillText('1e'+d,gx,H-7);}
+  x.textAlign='left';
+  const bh=(H-T-B)/rows.length;
+  rows.forEach((r,i)=>{
+    const y=T+i*bh, h=Math.max(bh-7,5);
+    const a=px(r.power_w[0]), b=px(r.power_w[1]);
+    x.fillStyle=r.assumed?css('--ctl1'):ERAMP[Math.min(i,ERAMP.length-1)];
+    if(r.assumed){x.globalAlpha=.45;x.fillRect(a-3,y,6,h);x.globalAlpha=1;}
+    else x.fillRect(a,y,Math.max(b-a,2.5),h);
+    x.fillStyle=css('--soft'); x.font='10.5px sans-serif'; x.textAlign='right';
+    const lab=r.label.length>30?r.label.slice(0,29)+'…':r.label;
+    x.fillText(lab,L-8,y+h*0.5+3.5); x.textAlign='left';});
+  x.textAlign='center'; x.fillStyle=css('--muted'); x.font='10px sans-serif';
+  x.fillText('power now (watts, log scale)',(L+W)/2,H-7); x.textAlign='left';
+
+  if(!etabBuilt){
+    let h='<tr><th>Substrate</th><th class="n">Power now</th><th class="n">Energy this session</th><th></th></tr>';
+    e.rows.forEach((r,i)=>{h+='<tr><td><span class="swatch" style="background:'+ERAMP[Math.min(i,4)]+
+      '"></span>'+r.label+'</td><td class="n" id="ep_'+r.key+'">—</td><td class="n" id="ee_'+r.key+
+      '">—</td><td>'+(r.measured?'<span class="tag m">measured workload · est. energy</span>':
+      '<span class="tag p">projected</span>')+'</td></tr>';});
+    $('etab').innerHTML=h; etabBuilt=true;
+    $('enote').innerHTML='Power = (joules per synaptic operation) × (synaptic operations per '+
+      'second, measured live). <b>Four of the five per-operation figures are published '+
+      'projections</b> — nothing here measures a CPU, GPU, neuromorphic chip or a neuron; they '+
+      'are read from citations.py, the same source the paper uses. The fifth is this simulation, '+
+      'whose workload is measured and whose energy is estimated.<br><br>'+
+      '<b>The orange marker is the honest catch.</b> A cultured biocomputer also needs an '+
+      'incubator, perfusion and electronics — assumed here at '+e.life_support_w+' W, which is '+
+      '<b>'+(e.life_support_ratio?e.life_support_ratio.toExponential(1):'—')+'×</b> the '+
+      'biological substrate draw at this rate. That fixed overhead, not the per-synapse energy, '+
+      'is why biology does not win as a <i>system</i> today.';
+  }
+  e.rows.forEach(r=>{
+    const p=$('ep_'+r.key), en=$('ee_'+r.key); if(!p) return;
+    p.textContent=SIfmt(r.power_w[0],'W')+' – '+SIfmt(r.power_w[1],'W');
+    en.textContent=SIfmt(r.energy_j[0],'J')+' – '+SIfmt(r.energy_j[1],'J');});
+}
+
 async function tick(){
   try{const s=await (await fetch('/api/state')).json();
     $('lnum').textContent='· decision '+s.n+' / '+s.max_decisions+' · seed '+s.seed+(s.paused?' · paused':'');
@@ -431,14 +602,14 @@ async function tick(){
     $('s_h').textContent=s.hits; $('s_m').textContent=s.misses;
     $('s_sel').textContent=(s.selectivity>=0?'+':'')+s.selectivity.toFixed(3);
     $('pause').textContent=s.paused?'Resume':'Pause';
-    drawGame(s);drawRaster(s);drawCurve(s);drawW(s);
+    drawGame(s);drawRaster(s);drawCurve(s);drawW(s);drawEnergy(s);
   }catch(e){}
   setTimeout(tick,130);}
 
 $('pause').onclick=()=>fetch('/api/pause',{method:'POST'});
-$('reset').onclick=()=>fetch('/api/reset',{method:'POST',body:'{}'});
-$('newseed').onclick=()=>fetch('/api/reset',{method:'POST',
-  body:JSON.stringify({seed:Math.floor(Math.random()*9000)+100})});
+$('reset').onclick=()=>{etabBuilt=false;fetch('/api/reset',{method:'POST',body:'{}'});};
+$('newseed').onclick=()=>{etabBuilt=false;fetch('/api/reset',{method:'POST',
+  body:JSON.stringify({seed:Math.floor(Math.random()*9000)+100})});};
 
 const pm=(a,d=3)=>a[0].toFixed(d)+' ± '+a[1].toFixed(d);
 const J=v=>{const u=[['J',1],['mJ',1e-3],['µJ',1e-6],['nJ',1e-9],['pJ',1e-12],['fJ',1e-15]];
