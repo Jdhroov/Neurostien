@@ -1,4 +1,12 @@
 __pycache__/
 *.pyc
 .DS_Store
+
+# The FinalSpark recordings are NOT ours to redistribute — request them from
+# FinalSpark directly (see README). Never commit the dataset.
 data/finalspark/
+
+# Local Claude Code settings. Currently also covered by a global ignore file on the
+# author's machine, but that protection does not travel with the repository, so it is
+# repeated here explicitly.
+.claude/
