@@ -447,7 +447,8 @@ and prints "SYNTHETIC DATA, NOT REAL RECORDINGS, NOT A RESULT" at the top.
 | `python energy_analysis.py --isolation-test` | §4a verification (loads the machine) | ~2 min |
 | `python finalspark_analysis.py` | real recordings → fig4 (or skips) | instant |
 | `python finalspark_analysis.py --selftest` | prove the real-data path works | ~2 s |
-| `python dashboard.py` | live view: game, raster, learning curve, weight matrix | interactive |
+| `python serve.py` | **browser dashboard on `http://127.0.0.1:8000`** — live loop + all results | interactive |
+| `python dashboard.py` | same live view as a matplotlib window (for recording a GIF) | interactive |
 | `python citations.py` | print every source and derived energy range | instant |
 
 **Cross-platform notes.** Core simulation and all figures: `numpy` + `matplotlib` only,
@@ -526,7 +527,8 @@ real cells.** That is what we are asking for. See [`PROPOSAL.md`](PROPOSAL.md).
 | `finalspark_analysis.py` | the project's analysis tools for real neuronal recordings (awaiting data) |
 | `citations.py` | every external number with its primary source, verbatim quote and derivation |
 | `figstyle.py` | shared figure style; the measured-vs-projected honesty labelling |
-| `dashboard.py` | live view of the loop; visualisation only, produces no quoted result |
+| `serve.py` | localhost web dashboard: live loop + saved results; binds to 127.0.0.1 only |
+| `dashboard.py` | matplotlib live view; visualisation only, produces no quoted result |
 | `run_all.py` | one-command reproduction |
 | `PAPER.md` | draft research paper built from these results |
 | `PROPOSAL.md` | the one-page ask for real-neuron access |
